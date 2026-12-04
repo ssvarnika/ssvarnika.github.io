@@ -218,6 +218,12 @@ dialog::backdrop{background:rgba(35,18,5,.62)}
 .sws.big .sw-b{width:34px;height:34px}
 .sw-name{margin-inline-start:8px;font-size:14px;color:var(--muted)}.sw-name b{color:var(--ink)}
 .card .pic{position:absolute;inset:0}
+.pictured{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;background:rgba(255,250,240,.92);color:#2d1d10;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;text-align:center;line-height:1.3}
+.dlg .ph .pictured{left:auto;right:12px;bottom:12px;font-size:13px}
+.card h3{min-height:2.1em;display:flex;align-items:flex-start}
+.card .sws{min-height:30px}
+.card .where{min-height:1.4em}
+.card .buy{margin-top:auto;padding-top:10px}
 @media(max-width:700px){.dlg{grid-template-columns:1fr}.dlg .ph{aspect-ratio:4/4.4}}
 
 /* offers popup */
@@ -292,3 +298,4 @@ dialog.small{width:min(520px,94vw)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 .slide .art:has(.parch img) .figs{visibility:hidden}
 .occ button:hover .tile>img.stock{transform:scale(1.05)}
+.card .bd>a.btn:last-child{margin-top:auto}
