@@ -28,6 +28,7 @@
       <a href="#occasions">Collections</a><a href="#shop">New arrivals</a><a href="#weaves">Weaves</a><a href="#story">Our story</a><a href="#viewing">Book a viewing</a><a href="#visit">Visit us</a>
     </nav>
     <a class="btn wa" data-wa="Namaste S&amp;S Varnika! I'd like to know more about your sarees." href="#"><svg class="wa-ico"><use href="#wa"/></svg>Chat</a>
+    <button class="cart-btn" id="cartBtn" type="button" aria-label="Open cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 7h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span id="cartCount" hidden>0</span></button>
   </div>
 </header>
 
@@ -209,7 +210,11 @@
   </div>
 </dialog>
 
+<dialog id="cart" class="drawer" aria-label="Your cart"><div id="cartBody"></div></dialog>
+<dialog id="rsv" class="small" aria-label="Reserve to see in store"><div id="rsvBody" style="padding:24px"></div></dialog>
+
 <script src="js/common.js"></script>
+<script src="js/cart.js"></script>
 <script src="js/store.js"></script>
 </body>
 </html>

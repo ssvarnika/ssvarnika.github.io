@@ -111,8 +111,13 @@ function card(s, i) {
       <h3>${esc(s.name)}</h3>
       <div class="price">${inr(s.price)}${off ? `<s>${inr(s.mrp)}</s>` : ''}</div>
       <div class="where">${where ? 'Available ' + esc(where) : ''}</div>
-      ${sold ? waA(`Namaste! "${s.name}" (code ${s.id}) is sold. Do you have something similar?`, 'ghost', 'Ask for similar') : waA(msgFor(s), 'wa', 'Enquire on WhatsApp')}
+      ${sold ? waA(`Namaste! "${s.name}" (code ${s.id}) is sold. Do you have something similar?`, 'ghost', 'Ask for similar') : buy(s)}
     </div></article>`;
+}
+function buy(s, big) {
+  const cart = s.online !== false ? `<button class="btn solid" type="button" data-cart="${esc(s.id)}">Add to cart</button>` : '';
+  const rsv = s.inStore !== false ? `<button class="btn ghost" type="button" data-reserve="${esc(s.id)}">${big || !cart ? 'Reserve to see in store' : 'Reserve in store'}</button>` : '';
+  return `<div class="buy${big ? ' big' : ''}">${cart}${rsv}</div>${big ? waA(msgFor(s), 'wa', 'Ask on WhatsApp') : `<a class="ask" target="_blank" rel="noopener" href="${esc(waLink(D.settings, msgFor(s)))}"><svg class="wa-ico"><use href="#wa"/></svg>Ask on WhatsApp</a>`}`;
 }
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), o = $('#fOcc').value, f = $('#fFab').value, p = $('#fPrice').value;
@@ -143,7 +148,7 @@ function open(id) {
     <p>${esc(s.description)}</p>
     <p class="where">${sold ? 'This saree has found its home.' : [s.online !== false && 'Can be ordered online', s.inStore !== false && 'available to see in store'].filter(Boolean).join(', ')}</p>
     ${sold ? waA(`Namaste! "${s.name}" is sold. Do you have something similar?`, 'ghost', 'Ask for something similar')
-           : waA(msgFor(s), 'wa', 'Enquire on WhatsApp') + waA(`Namaste! I'd like to see "${s.name}" (code ${s.id}) in store. When can I visit?`, 'ghost', 'Reserve to see in store')}
+           : buy(s, true)}
   </div>`;
   $('#dlgBody').querySelector('.thumbs')?.addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (b) $('#dlgBody .ph>img').src = b.dataset.src; });
   show($('#dlg'));
@@ -223,6 +228,7 @@ async function init() {
   ['#fPrice', '#fdPrice'].forEach(i => $(i).insertAdjacentHTML('beforeend', opts(PRICES)));
   info();
   if (demo) { $('#notice').textContent = 'You are seeing demo changes from the admin page. Only this browser sees them.'; $('#notice').hidden = false; }
+  SSVCART.init(D);
   slides(); setWa(); occasions(); weaves(); render(); viewing(); offers();
   document.addEventListener('click', e => {
     const l = e.target.closest('[data-link]'); if (l && follow(l.dataset.link)) e.preventDefault();
