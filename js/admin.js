@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const CFG_KEY = 'ssv-admin-cfg';
 const API = 'https://api.github.com';
 let cfg = null, demo = false, D = { settings: {}, sarees: [] }, sha = null;
-let editing = null, newPhoto = null, newPhoto2 = null, newBanner = null; // {blob, dataUrl}
+let editing = null, newPhoto = null, newPhoto2 = null, newBanner = null, vars = []; // {blob, dataUrl}
 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
@@ -82,7 +82,15 @@ function setPreview2(s) {
   const d = $('#drop2'), u = newPhoto2 ? newPhoto2.dataUrl : SSV.safeImg(s?.image2);
   d.innerHTML = (u ? `<img src="${esc(u)}" alt="">` : '') + `<span>${u ? 'Change worn photo' : 'Add a photo of it being worn (optional)'}</span>`;
 }
+function drawVars() {
+  $('#vlist').innerHTML = vars.map((v, i) => `<div class="vrow">
+    <button type="button" class="vph" data-vp="${i}" aria-label="Photo for ${esc(v.name || 'this colour')}">${v.newPhoto ? `<img src="${esc(v.newPhoto.dataUrl)}" alt="">` : SSV.safeImg(v.image) ? `<img src="${esc(SSV.safeImg(v.image))}" alt="">` : SSV.lady({ colours: v.colours }, { bg: '#fdf6ea', vb: '0 6 220 308', fit: 'slice' })}</button>
+    <div class="vin"><input type="text" data-vn="${i}" value="${esc(v.name || '')}" placeholder="Colour name, e.g. Ruby red" maxlength="30" aria-label="Colour name">
+      ${[0, 1, 2].map(k => `<input type="color" data-vc="${i}" data-k="${k}" value="${esc(/^#[0-9a-f]{6}$/i.test(v.colours?.[k] || '') ? v.colours[k] : '#cccccc')}" aria-label="${['Body', 'Border', 'Pallu'][k]} colour">`).join('')}</div>
+    <button type="button" class="btn ghost" data-vx="${i}" style="min-height:40px;padding:6px 12px">Remove</button></div>`).join('');
+}
 function resetForm() {
+  vars = []; drawVars(); $('#sCol').value = '';
   editing = null; newPhoto = null; newPhoto2 = null; setPreview2(null); $('#sf').reset();
   $('#formTitle').textContent = 'Add a saree'; $('#saveBtn').textContent = 'Save saree';
   $('#sId').value = nextId(''); $('#sId').readOnly = false;
@@ -92,6 +100,7 @@ function resetForm() {
 function editSaree(id) {
   const s = D.sarees.find(x => x.id === id); if (!s) return;
   editing = id; newPhoto = null; newPhoto2 = null; setPreview2(s);
+  $('#sCol').value = s.colourName || ''; vars = (s.variants || []).map(v => ({ ...v, colours: [...(v.colours || [])] })); drawVars();
   $('#sName').value = s.name || ''; $('#sFabric').value = s.fabric || ''; $('#sOcc').value = s.occasion || OCCASIONS[0];
   $('#sPrice').value = s.price || ''; $('#sMrp').value = s.mrp || ''; $('#sId').value = s.id; $('#sId').readOnly = true;
   (s.colours || []).slice(0, 3).forEach((v, i) => { if (/^#[0-9a-f]{6}$/i.test(v)) $('#c' + i).value = v; });
@@ -133,10 +142,16 @@ async function onSave(e) {
     const up = async (p, n) => { if (demo) return p.dataUrl; const path = `images/sarees/${id}-${n}${Date.now().toString(36)}.jpg`; await putImage(path, p.blob); return path; };
     const image = newPhoto ? await up(newPhoto, '') : old?.image || '';
     const image2 = newPhoto2 ? await up(newPhoto2, 'w') : old?.image2 || '';
+    const variants = [];
+    for (const [k, v] of vars.entries()) {
+      if (!v.name?.trim()) continue;
+      const img = v.newPhoto ? await up(v.newPhoto, 'c' + k) : v.image || '';
+      variants.push({ name: v.name.trim(), colours: v.colours, image: img, image2: v.image2 || '' });
+    }
     const rec = {
       id, name: $('#sName').value.trim(), fabric: $('#sFabric').value.trim(), occasion: $('#sOcc').value,
       price: Math.round(+$('#sPrice').value || 0), mrp: Math.round(+$('#sMrp').value || 0),
-      colours: [0, 1, 2].map(i => $('#c' + i).value), description: $('#sDesc').value.trim(), image, image2,
+      colours: [0, 1, 2].map(i => $('#c' + i).value), colourName: $('#sCol').value.trim(), variants, description: $('#sDesc').value.trim(), image, image2,
       status: $('#sStatus').value, featured: $('#sFeat').checked, online: $('#sOnline').checked, inStore: $('#sStore').checked,
       added: old?.added || new Date().toLocaleDateString('en-CA')
     };
@@ -193,6 +208,12 @@ async function onBanner(e) {
   await busy($('#bSave'), async () => {
     const image = demo ? newBanner.dataUrl : `images/banners/b-${Date.now().toString(36)}.jpg`;
     if (!demo) await putImage(image, newBanner.blob);
+    const variants = [];
+    for (const [k, v] of vars.entries()) {
+      if (!v.name?.trim()) continue;
+      const img = v.newPhoto ? await up(v.newPhoto, 'c' + k) : v.image || '';
+      variants.push({ name: v.name.trim(), colours: v.colours, image: img, image2: v.image2 || '' });
+    }
     const rec = { image, script: $('#bScript').value.trim(), title: $('#bTitle').value.trim(), text: $('#bText').value.trim(), button: $('#bButton').value.trim(), link: $('#bLink').value };
     await saveCat('Add banner ' + rec.title, d => { d.settings.banners = (d.settings.banners || []).concat(rec); });
     newBanner = null; $('#bf').reset(); setBannerPreview(); renderBanners(); toast(liveNote());
@@ -250,6 +271,12 @@ async function init() {
     dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
     dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); cb(e.dataTransfer.files[0]); };
   };
+  const vfile = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true }); document.body.append(vfile); let vAt = -1;
+  vfile.onchange = async () => { const f = vfile.files[0]; vfile.value = ''; if (!f || !vars[vAt]) return; try { const p = await prepPhoto(f); vars[vAt].newPhoto = p; vars[vAt].colours = p.colours; drawVars(); } catch (e) { toast(e.message, true); } };
+  $('#addV').onclick = () => { vars.push({ name: '', colours: ['#a3122a', '#1f5a2c', '#c9a23e'], image: '' }); drawVars(); $('#vlist').querySelector('.vrow:last-child input[type=text]').focus(); };
+  $('#vlist').addEventListener('click', e => { const p = e.target.closest('[data-vp]'), x = e.target.closest('[data-vx]'); if (p) { vAt = +p.dataset.vp; vfile.click(); } if (x) { vars.splice(+x.dataset.vx, 1); drawVars(); } });
+  $('#vlist').addEventListener('input', e => { const n = e.target.dataset.vn, c = e.target.dataset.vc; if (n !== undefined) vars[+n].name = e.target.value; if (c !== undefined) { vars[+c].colours[+e.target.dataset.k] = e.target.value; } });
+  $('#vlist').addEventListener('change', e => { if (e.target.dataset.vc !== undefined) drawVars(); });
   wire($('#drop2'), $('#file2'), async f => { if (!f) return; try { newPhoto2 = await prepPhoto(f); setPreview2(); } catch (e) { toast(e.message, true); } });
   wire($('#bdrop'), $('#bfile'), async f => { if (!f) return; try { newBanner = await prepPhoto(f, true); setBannerPreview(); } catch (e) { toast(e.message, true); } });
   $('#bf').onsubmit = onBanner; $('#blist').onclick = onBannerList;

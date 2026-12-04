@@ -102,22 +102,43 @@ function weaves() {
 }
 
 /* ---------- catalogue ---------- */
+const hex = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#ccc';
+// Colour options: the saree as listed is option 0; s.variants adds more, each with its own colours and optional photos
+const variants = s => [{ name: s.colourName || 'As shown', colours: s.colours, image: s.image, image2: s.image2 }, ...(Array.isArray(s.variants) ? s.variants : [])];
+const view = (s, vi) => { const v = variants(s)[vi] || variants(s)[0]; return { ...s, colours: v.colours || s.colours, image: vi ? v.image || '' : s.image, image2: vi ? v.image2 || '' : s.image2, colourName: v.name }; };
+const sw = (v, i, sel, id) => `<button type="button" class="sw-b" role="radio" aria-checked="${i === sel}" data-sw="${esc(id)}" data-vi="${i}" title="${esc(v.name)}" aria-label="${esc(v.name)}" style="--a:${hex(v.colours?.[0])};--b:${hex(v.colours?.[1])}"></button>`;
+const swatchRow = (s, sel, big) => { const vs = variants(s); return vs.length > 1 ? `<div class="sws${big ? ' big' : ''}" role="radiogroup" aria-label="Colour">${vs.map((v, i) => sw(v, i, sel, s.id)).join('')}${big ? `<span class="sw-name">Colour: <b>${esc(vs[sel].name)}</b></span>` : ''}</div>` : ''; };
+const cardPic = (s, vi, i) => media(view(s, vi), { n: i, hover: true, vb: '0 6 220 308', fit: 'slice' });
+const bigPic = (s, vi) => { const v = view(s, vi), imgs = [safeImg(v.image), safeImg(v.image2)].filter(Boolean);
+  return media(v, { n: 1, vb: '-60 -10 340 540' }) + (imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, k) => `<button data-src="${esc(u)}" aria-label="Photo ${k + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''); };
+
 function card(s, i) {
   const sold = s.status === 'sold', off = s.mrp > s.price ? Math.round((1 - s.price / s.mrp) * 100) : 0;
   const where = [s.online !== false && 'online', s.inStore !== false && 'in store'].filter(Boolean).join(' and ');
-  return `<article class="card">
-    <button class="ph frame" data-open="${esc(s.id)}" aria-label="View ${esc(s.name)}">${media(s, { n: i, hover: true, vb: '0 6 220 308', fit: 'slice' })}${sold ? '<span class="tag sold">Sold out</span>' : s.featured ? '<span class="tag">New</span>' : ''}${off && !sold ? `<span class="tag off">${off}% off</span>` : ''}</button>
+  return `<article class="card" data-saree="${esc(s.id)}" data-vi="0">
+    <button class="ph frame" data-open="${esc(s.id)}" aria-label="View ${esc(s.name)}"><span class="pic">${cardPic(s, 0, i)}</span>${sold ? '<span class="tag sold">Sold out</span>' : s.featured ? '<span class="tag">New</span>' : ''}${off && !sold ? `<span class="tag off">${off}% off</span>` : ''}</button>
     <div class="bd"><div class="meta">${esc(s.fabric)} · ${esc(s.occasion)}</div>
       <h3>${esc(s.name)}</h3>
+      ${swatchRow(s, 0)}
       <div class="price">${inr(s.price)}${off ? `<s>${inr(s.mrp)}</s>` : ''}</div>
       <div class="where">${where ? 'Available ' + esc(where) : ''}</div>
-      ${sold ? waA(`Namaste! "${s.name}" (code ${s.id}) is sold. Do you have something similar?`, 'ghost', 'Ask for similar') : buy(s)}
+      ${sold ? waA(`Namaste! "${s.name}" (code ${s.id}) is sold. Do you have something similar?`, 'ghost', 'Ask for similar') : buy(s, false, 0)}
     </div></article>`;
 }
-function buy(s, big) {
-  const cart = s.online !== false ? `<button class="btn solid" type="button" data-cart="${esc(s.id)}">Add to cart</button>` : '';
-  const rsv = s.inStore !== false ? `<button class="btn ghost" type="button" data-reserve="${esc(s.id)}">${big || !cart ? 'Reserve to see in store' : 'Reserve in store'}</button>` : '';
-  return `<div class="buy${big ? ' big' : ''}">${cart}${rsv}</div>${big ? waA(msgFor(s), 'wa', 'Ask on WhatsApp') : `<a class="ask" target="_blank" rel="noopener" href="${esc(waLink(D.settings, msgFor(s)))}"><svg class="wa-ico"><use href="#wa"/></svg>Ask on WhatsApp</a>`}`;
+function buy(s, big, vi) {
+  const v = variants(s)[vi] || {}, msg = msgFor(s) + (variants(s).length > 1 ? ` Colour: ${v.name}.` : '');
+  const cart = s.online !== false ? `<button class="btn solid" type="button" data-cart="${esc(s.id)}" data-v="${vi}">Add to cart</button>` : '';
+  const rsv = s.inStore !== false ? `<button class="btn ghost" type="button" data-reserve="${esc(s.id)}" data-v="${vi}">${big || !cart ? 'Reserve to see in store' : 'Reserve in store'}</button>` : '';
+  return `<div class="buy${big ? ' big' : ''}">${cart}${rsv}</div>${big ? waA(msg, 'wa', 'Ask on WhatsApp') : `<a class="ask" target="_blank" rel="noopener" href="${esc(waLink(D.settings, msg))}"><svg class="wa-ico"><use href="#wa"/></svg>Ask on WhatsApp</a>`}`;
+}
+function pickColour(b) {
+  const box = b.closest('[data-saree]'), s = D.sarees.find(x => x.id === box?.dataset.saree); if (!s) return;
+  const vi = +b.dataset.vi, big = box.id === 'dlgBody';
+  box.dataset.vi = vi;
+  box.querySelectorAll('[data-sw]').forEach(x => x.setAttribute('aria-checked', x === b));
+  const nm = box.querySelector('.sw-name b'); if (nm) nm.textContent = variants(s)[vi].name;
+  box.querySelector(big ? '.ph' : '.pic').innerHTML = big ? bigPic(s, vi) : cardPic(s, vi, 1);
+  const by = box.querySelector('.buy'); if (by && s.status !== 'sold') { const tmp = document.createElement('div'); tmp.innerHTML = buy(s, big, vi); by.nextElementSibling?.remove(); by.replaceWith(...tmp.childNodes); }
 }
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), o = $('#fOcc').value, f = $('#fFab').value, p = $('#fPrice').value;
@@ -137,20 +158,19 @@ function render() {
 }
 function reset() { $('#q').value = ''; ['#fOcc', '#fFab', '#fPrice'].forEach(i => $(i).value = ''); }
 
-function open(id) {
+function open(id, vi = 0) {
   const s = D.sarees.find(x => x.id === id); if (!s) return;
-  const sold = s.status === 'sold', imgs = [safeImg(s.image), safeImg(s.image2)].filter(Boolean);
-  $('#dlgBody').innerHTML = `<div class="ph">${media(s, { n: 1, vb: '-60 -10 340 540' })}${imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button data-src="${esc(u)}" aria-label="Photo ${i + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''}</div><div class="bd">
+  const sold = s.status === 'sold';
+  const body = $('#dlgBody'); body.dataset.saree = s.id; body.dataset.vi = vi;
+  body.innerHTML = `<div class="ph">${bigPic(s, vi)}</div><div class="bd">
     <div style="color:var(--muted);font-size:14px">${esc(s.fabric)} · ${esc(s.occasion)} · Code ${esc(s.id)}</div>
     <h2 style="font-size:36px">${esc(s.name)}</h2>
     <div class="price" style="font-size:24px">${inr(s.price)}${s.mrp > s.price ? `<s>${inr(s.mrp)}</s>` : ''}</div>
-    <div class="swatches">${(s.colours || []).map(c => `<i style="background:${/^#[0-9a-f]{3,8}$/i.test(c) ? c : '#ccc'}"></i>`).join('')}</div>
+    ${swatchRow(s, vi, true)}
     <p>${esc(s.description)}</p>
     <p class="where">${sold ? 'This saree has found its home.' : [s.online !== false && 'Can be ordered online', s.inStore !== false && 'available to see in store'].filter(Boolean).join(', ')}</p>
-    ${sold ? waA(`Namaste! "${s.name}" is sold. Do you have something similar?`, 'ghost', 'Ask for something similar')
-           : buy(s, true)}
+    ${sold ? waA(`Namaste! "${s.name}" is sold. Do you have something similar?`, 'ghost', 'Ask for something similar') : buy(s, true, vi)}
   </div>`;
-  $('#dlgBody').querySelector('.thumbs')?.addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (b) $('#dlgBody .ph>img').src = b.dataset.src; });
   show($('#dlg'));
 }
 const show = d => d.showModal ? d.showModal() : d.setAttribute('open', '');
@@ -228,7 +248,7 @@ async function init() {
   ['#fPrice', '#fdPrice'].forEach(i => $(i).insertAdjacentHTML('beforeend', opts(PRICES)));
   info();
   if (demo) { $('#notice').textContent = 'You are seeing demo changes from the admin page. Only this browser sees them.'; $('#notice').hidden = false; }
-  SSVCART.init(D);
+  SSVCART.init(D, { variants, view });
   slides(); setWa(); occasions(); weaves(); render(); viewing(); offers();
   document.addEventListener('click', e => {
     const l = e.target.closest('[data-link]'); if (l && follow(l.dataset.link)) e.preventDefault();
@@ -238,7 +258,8 @@ async function init() {
   $('#finder').onsubmit = e => { e.preventDefault(); reset(); $('#fOcc').value = $('#fdOcc').value; $('#fFab').value = $('#fdFab').value; $('#fPrice').value = $('#fdPrice').value; render(); $('#shop').scrollIntoView(); };
   ['#q', '#fOcc', '#fFab', '#fPrice', '#fSort'].forEach(id => $(id).addEventListener('input', render));
   ['#cOnline', '#cAvail'].forEach(id => $(id).addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); render(); }));
-  $('#grid').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) open(b.dataset.open); });
+  $('#grid').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) open(b.dataset.open, +b.closest('[data-saree]').dataset.vi || 0); });
+  document.addEventListener('click', e => { const c = e.target.closest('[data-sw]'); if (c) pickColour(c); const t = e.target.closest('#dlgBody [data-src]'); if (t) $('#dlgBody .ph>img:not(.alt)').src = t.dataset.src; });
 }
 init();
 }

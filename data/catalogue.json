@@ -36,7 +36,30 @@
       "featured": true,
       "online": true,
       "inStore": true,
-      "added": "2026-12-01"
+      "added": "2026-12-01",
+      "colourName": "Marigold",
+      "variants": [
+        {
+          "name": "Rani pink",
+          "colours": [
+            "#c2185b",
+            "#1f5a2c",
+            "#c9a23e"
+          ],
+          "image": "",
+          "image2": ""
+        },
+        {
+          "name": "Peacock green",
+          "colours": [
+            "#0f6b4b",
+            "#8e1b2c",
+            "#c9a23e"
+          ],
+          "image": "",
+          "image2": ""
+        }
+      ]
     },
     {
       "id": "bn-002",
@@ -56,7 +79,30 @@
       "featured": true,
       "online": true,
       "inStore": true,
-      "added": "2026-12-01"
+      "added": "2026-12-01",
+      "colourName": "Maroon",
+      "variants": [
+        {
+          "name": "Royal blue",
+          "colours": [
+            "#1d3b8a",
+            "#d7a83d",
+            "#d7a83d"
+          ],
+          "image": "",
+          "image2": ""
+        },
+        {
+          "name": "Bottle green",
+          "colours": [
+            "#0f4d3a",
+            "#d7a83d",
+            "#d7a83d"
+          ],
+          "image": "",
+          "image2": ""
+        }
+      ]
     },
     {
       "id": "pc-003",
@@ -76,7 +122,30 @@
       "featured": true,
       "online": true,
       "inStore": true,
-      "added": "2026-12-02"
+      "added": "2026-12-02",
+      "colourName": "Peacock blue",
+      "variants": [
+        {
+          "name": "Ruby red",
+          "colours": [
+            "#a3122a",
+            "#13597a",
+            "#f2c14e"
+          ],
+          "image": "",
+          "image2": ""
+        },
+        {
+          "name": "Mustard",
+          "colours": [
+            "#d9a21b",
+            "#5a2a6b",
+            "#c8292f"
+          ],
+          "image": "",
+          "image2": ""
+        }
+      ]
     },
     {
       "id": "gd-004",
@@ -96,7 +165,8 @@
       "featured": false,
       "online": true,
       "inStore": true,
-      "added": "2026-12-02"
+      "added": "2026-12-02",
+      "colourName": "Cream and kumkum"
     },
     {
       "id": "og-005",
@@ -116,7 +186,30 @@
       "featured": true,
       "online": true,
       "inStore": true,
-      "added": "2026-12-03"
+      "added": "2026-12-03",
+      "colourName": "Blush pink",
+      "variants": [
+        {
+          "name": "Mint",
+          "colours": [
+            "#bfe0c9",
+            "#c98b9b",
+            "#cfe8d6"
+          ],
+          "image": "",
+          "image2": ""
+        },
+        {
+          "name": "Lilac",
+          "colours": [
+            "#cdb8e6",
+            "#7c9a6d",
+            "#d9c9ee"
+          ],
+          "image": "",
+          "image2": ""
+        }
+      ]
     },
     {
       "id": "up-006",
@@ -136,7 +229,8 @@
       "featured": false,
       "online": true,
       "inStore": true,
-      "added": "2026-12-03"
+      "added": "2026-12-03",
+      "colourName": "Ivory gold"
     },
     {
       "id": "kv-007",
@@ -156,7 +250,8 @@
       "featured": false,
       "online": true,
       "inStore": true,
-      "added": "2026-11-30"
+      "added": "2026-11-30",
+      "colourName": "Rani pink"
     },
     {
       "id": "nr-008",
@@ -176,7 +271,20 @@
       "featured": false,
       "online": true,
       "inStore": true,
-      "added": "2026-12-03"
+      "added": "2026-12-03",
+      "colourName": "Mustard",
+      "variants": [
+        {
+          "name": "Indigo",
+          "colours": [
+            "#2c3e7a",
+            "#c8292f",
+            "#c8292f"
+          ],
+          "image": "",
+          "image2": ""
+        }
+      ]
     },
     {
       "id": "ch-009",
@@ -196,7 +304,30 @@
       "featured": false,
       "online": true,
       "inStore": true,
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "colourName": "Mint",
+      "variants": [
+        {
+          "name": "Powder blue",
+          "colours": [
+            "#bcd4ea",
+            "#b98a2e",
+            "#b98a2e"
+          ],
+          "image": "",
+          "image2": ""
+        },
+        {
+          "name": "Peach",
+          "colours": [
+            "#f6c9a8",
+            "#b98a2e",
+            "#b98a2e"
+          ],
+          "image": "",
+          "image2": ""
+        }
+      ]
     },
     {
       "id": "bn-010",
@@ -216,7 +347,8 @@
       "featured": false,
       "online": false,
       "inStore": true,
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "colourName": "Emerald"
     }
   ]
 }

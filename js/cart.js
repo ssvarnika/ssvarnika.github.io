@@ -6,22 +6,24 @@ window.SSVCART = (() => {
   const { esc, inr, waLink, media, lady } = SSV;
   const $ = s => document.querySelector(s);
   const KEY = 'ssv-cart', ME = 'ssv-me';
-  let D = { settings: {}, sarees: [] }, step = 'cart', lastOrder = null;
+  let D = { settings: {}, sarees: [] }, V = null, step = 'cart', lastOrder = null;
   const st = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const show = d => d.showModal ? d.showModal() : d.setAttribute('open', '');
 
-  const items = () => st.get(KEY, []).map(it => ({ ...it, s: D.sarees.find(x => x.id === it.id) }))
-    .filter(it => it.s && it.s.status !== 'sold' && it.s.online !== false);
-  const save = list => { st.set(KEY, list.map(({ id, qty }) => ({ id, qty }))); badge(); };
+  const items = () => st.get(KEY, []).map(it => { const base = D.sarees.find(x => x.id === it.id); const v = +it.v || 0;
+      return { ...it, v, base, s: base && V ? V.view(base, v) : base, multi: base && V ? V.variants(base).length > 1 : false }; })
+    .filter(it => it.base && it.base.status !== 'sold' && it.base.online !== false);
+  const same = (x, id, v) => x.id === id && (+x.v || 0) === (+v || 0);
   const total = list => list.reduce((t, it) => t + it.s.price * it.qty, 0);
   const count = () => items().reduce((n, it) => n + it.qty, 0);
   function badge() { const n = count(); const b = $('#cartCount'); if (b) { b.textContent = n; b.hidden = !n; } }
 
-  function add(id) {
+  function add(id, v = 0) {
     const s = D.sarees.find(x => x.id === id); if (!s) return;
-    const list = st.get(KEY, []), it = list.find(x => x.id === id);
-    if (it) it.qty = Math.min(5, it.qty + 1); else list.push({ id, qty: 1 });
-    st.set(KEY, list); badge(); toast(`Added "${s.name}" to your cart`);
+    const list = st.get(KEY, []), it = list.find(x => same(x, id, v));
+    if (it) it.qty = Math.min(5, it.qty + 1); else list.push({ id, v: +v || 0, qty: 1 });
+    const cn = V && V.variants(s).length > 1 ? ` (${V.variants(s)[v]?.name})` : '';
+    st.set(KEY, list); badge(); toast(`Added "${s.name}"${cn} to your cart`);
   }
 
   function toast(msg) {
@@ -42,9 +44,9 @@ window.SSVCART = (() => {
     if (step === 'cart') {
       body.innerHTML = head('Your cart') + (list.length ? `<div class="c-list">${list.map(it => `<div class="c-item">
           <div class="c-th">${media(it.s, { n: 1, vb: '0 6 220 308', fit: 'slice' })}</div>
-          <div><b>${esc(it.s.name)}</b><small>${esc(it.s.fabric)} · Code ${esc(it.s.id)}</small><span class="price">${inr(it.s.price)}</span>
-            <div class="qty"><button type="button" data-q="-1" data-id="${esc(it.id)}" aria-label="One less">−</button><span aria-live="polite">${it.qty}</span><button type="button" data-q="1" data-id="${esc(it.id)}" aria-label="One more">+</button>
-            <button type="button" class="c-rm" data-rm="${esc(it.id)}">Remove</button></div></div></div>`).join('')}</div>
+          <div><b>${esc(it.s.name)}</b><small>${it.multi ? 'Colour: ' + esc(it.s.colourName) + ' · ' : ''}${esc(it.s.fabric)} · Code ${esc(it.s.id)}</small><span class="price">${inr(it.s.price)}</span>
+            <div class="qty"><button type="button" data-q="-1" data-id="${esc(it.id)}" data-v="${it.v}" aria-label="One less">−</button><span aria-live="polite">${it.qty}</span><button type="button" data-q="1" data-id="${esc(it.id)}" data-v="${it.v}" aria-label="One more">+</button>
+            <button type="button" class="c-rm" data-rm="${esc(it.id)}" data-v="${it.v}">Remove</button></div></div></div>`).join('')}</div>
         <div class="c-foot"><div class="c-sum"><span>Subtotal</span><b>${inr(sub)}</b></div><p class="fine">Delivery charges, if any, are confirmed before you pay.</p>
         <button class="btn solid" type="button" data-step="details" style="width:100%">Checkout</button></div>`
         : `<div class="c-empty">${lady({ colours: ['#f3c6c3', '#7c9a6d', '#e7b7b0'] }, { bg: false })}<p>Your cart is empty.</p><button class="btn solid" type="button" data-close data-go="#shop">Browse sarees</button></div>`);
@@ -105,7 +107,7 @@ window.SSVCART = (() => {
     st.set(ME, me.remember ? me : {});
     const d = new Date(), id = `SSV-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     lastOrder = { id, mode, name: me.cName, phone, email: me.cEmail, address: [me.cAddr1, me.cAddr2, `${me.cCity} ${me.cPin}`, me.cState].filter(Boolean).join(', '), city: me.cCity, pin: me.cPin, note: v('cNote'),
-      items: list.map(it => ({ id: it.id, name: it.s.name, price: it.s.price, qty: it.qty })), total: total(list) };
+      items: list.map(it => ({ id: it.id, name: it.s.name, colour: it.multi ? it.s.colourName : '', price: it.s.price, qty: it.qty })), total: total(list) };
     if (startPayment(lastOrder)) return;
     step = 'pay'; draw();
   }
@@ -114,18 +116,19 @@ window.SSVCART = (() => {
   function startPayment(order) { return false; }
 
   function sendOrder(o) {
-    const lines = [`*New order ${o.id}* (PAYMENT PENDING)`, '', ...o.items.map(i => `• ${i.name} (code ${i.id}) × ${i.qty} = ${inr(i.price * i.qty)}`), `*Total: ${inr(o.total)}*`, '',
+    const lines = [`*New order ${o.id}* (PAYMENT PENDING)`, '', ...o.items.map(i => `• ${i.name}${i.colour ? ', colour ' + i.colour : ''} (code ${i.id}) × ${i.qty} = ${inr(i.price * i.qty)}`), `*Total: ${inr(o.total)}*`, '',
       `Name: ${o.name}`, `Mobile: +91 ${o.phone}`, o.email ? `Email: ${o.email}` : null, o.mode === 'pickup' ? 'Pick up from the boutique' : `Deliver to: ${o.address}`, o.note ? `Note: ${o.note}` : null, '', 'Please confirm and share the payment details.'];
     window.open(waLink(D.settings, lines.filter(l => l !== null).join('\n')), '_blank', 'noopener');
     st.set(KEY, []); badge(); step = 'done'; draw();
   }
 
   /* Reserve to see in store */
-  function reserve(id) {
-    const s = D.sarees.find(x => x.id === id); if (!s) return;
+  function reserve(id, v = 0) {
+    const base = D.sarees.find(x => x.id === id); if (!base) return;
+    const s = V ? V.view(base, +v || 0) : base, multi = V && V.variants(base).length > 1;
     const me = st.get(ME, {}), t = new Date(), min = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
     $('#rsvBody').innerHTML = `<div class="c-head"><h2>Reserve to see in store</h2><button class="c-x" type="button" data-close aria-label="Close">×</button></div>
-      <div class="r-item"><div class="c-th">${media(s, { n: 1, vb: '0 6 220 308', fit: 'slice' })}</div><div><b>${esc(s.name)}</b><small>${esc(s.fabric)} · Code ${esc(s.id)}</small><span class="price">${inr(s.price)}</span></div></div>
+      <div class="r-item"><div class="c-th">${media(s, { n: 1, vb: '0 6 220 308', fit: 'slice' })}</div><div><b>${esc(s.name)}</b><small>${multi ? 'Colour: ' + esc(s.colourName) + ' · ' : ''}${esc(s.fabric)} · Code ${esc(s.id)}</small><span class="price">${inr(s.price)}</span></div></div>
       <p class="fine">We will keep this saree aside for you, so you can see it, feel the silk and try the drape before you decide.</p>
       <form id="rf" class="fgrid f" novalidate>
         <div class="w"><label for="rName">Your name</label><input id="rName" value="${esc(me.cName || '')}" required autocomplete="name"></div>
@@ -141,22 +144,23 @@ window.SSVCART = (() => {
       if (!/^[6-9]\d{9}$/.test(phone)) return $('#rErr').textContent = 'Please enter a 10-digit mobile number.';
       if (!$('#rDate').value) return $('#rErr').textContent = 'Please pick a date.';
       const day = new Date($('#rDate').value + 'T12:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-      window.open(waLink(D.settings, `Namaste S&S Varnika! Please reserve this saree for me to see in store.\n• ${s.name} (code ${s.id}, ${inr(s.price)})\nName: ${$('#rName').value.trim()}\nMobile: +91 ${phone}\nVisit: ${day}`), '_blank', 'noopener');
+      window.open(waLink(D.settings, `Namaste S&S Varnika! Please reserve this saree for me to see in store.\n• ${s.name}${multi ? ', colour ' + s.colourName : ''} (code ${s.id}, ${inr(s.price)})\nName: ${$('#rName').value.trim()}\nMobile: +91 ${phone}\nVisit: ${day}`), '_blank', 'noopener');
       $('#rsvBody').querySelector('form').outerHTML = `<p style="font-size:18px"><b>Thank you!</b> Press send in WhatsApp and we will confirm your reservation.</p><button class="btn ghost" type="button" data-close>Continue browsing</button>`;
     };
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     show($('#rsv'));
   }
 
-  function init(data) {
-    D = data; badge();
+  function init(data, helpers) {
+    D = data; V = helpers || null; badge();
     $('#cartBtn').onclick = open;
     $('#cartBody').addEventListener('click', e => {
       const q = e.target.closest('[data-q]'), rm = e.target.closest('[data-rm]'), sp = e.target.closest('[data-step]'), go = e.target.closest('[data-go]');
       if (q || rm) {
-        const list = st.get(KEY, []), it = list.find(x => x.id === (q || rm).dataset.id || x.id === rm?.dataset.rm);
-        if (rm) save(list.filter(x => x.id !== rm.dataset.rm).map(x => ({ ...x })));
-        else if (it) { it.qty = Math.max(1, Math.min(5, it.qty + +q.dataset.q)); st.set(KEY, list); badge(); }
+        const b = q || rm, id = b.dataset.id || b.dataset.rm, list = st.get(KEY, []);
+        if (rm) st.set(KEY, list.filter(x => !same(x, id, b.dataset.v)));
+        else { const it = list.find(x => same(x, id, b.dataset.v)); if (it) { it.qty = Math.max(1, Math.min(5, it.qty + +q.dataset.q)); st.set(KEY, list); } }
+        badge();
         draw();
       }
       if (sp) { step = sp.dataset.step; draw(); }
@@ -164,8 +168,8 @@ window.SSVCART = (() => {
     });
     document.addEventListener('click', e => {
       const a = e.target.closest('[data-cart]'), r = e.target.closest('[data-reserve]');
-      if (a) { add(a.dataset.cart); }
-      if (r) { reserve(r.dataset.reserve); }
+      if (a) { add(a.dataset.cart, +a.dataset.v || 0); }
+      if (r) { reserve(r.dataset.reserve, +r.dataset.v || 0); }
     });
   }
   return { init, add, open };
