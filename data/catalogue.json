@@ -43,20 +43,20 @@
           "name": "Rani pink",
           "colours": [
             "#c2185b",
-            "#1f5a2c",
+            "#c9a23e",
             "#c9a23e"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1616669181995-9b867456f33b?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         },
         {
-          "name": "Peacock green",
+          "name": "Green",
           "colours": [
-            "#0f6b4b",
-            "#8e1b2c",
+            "#1f7a4a",
+            "#c9a23e",
             "#c9a23e"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1769165404742-2f46bd9c9e8d?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         }
       ]
@@ -89,17 +89,17 @@
             "#d7a83d",
             "#d7a83d"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1585531977323-8d57bac2121b?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         },
         {
-          "name": "Bottle green",
+          "name": "Green and orange",
           "colours": [
-            "#0f4d3a",
-            "#d7a83d",
-            "#d7a83d"
+            "#2f7a3a",
+            "#e8731c",
+            "#e8731c"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1771654805171-5c5141289116?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         }
       ]
@@ -126,23 +126,23 @@
       "colourName": "Peacock blue",
       "variants": [
         {
-          "name": "Ruby red",
+          "name": "Maroon",
           "colours": [
-            "#a3122a",
-            "#13597a",
-            "#f2c14e"
+            "#7a1526",
+            "#d7a83d",
+            "#d7a83d"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1769500810141-644865a6d35c?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         },
         {
           "name": "Mustard",
           "colours": [
-            "#d9a21b",
-            "#5a2a6b",
-            "#c8292f"
+            "#e0b020",
+            "#a3122a",
+            "#e0b020"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1671741730777-3cb7459a34b3?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         }
       ]
@@ -190,23 +190,23 @@
       "colourName": "Blush pink",
       "variants": [
         {
-          "name": "Mint",
+          "name": "White and pink",
           "colours": [
-            "#bfe0c9",
-            "#c98b9b",
-            "#cfe8d6"
+            "#f5f0ea",
+            "#e58fa8",
+            "#f5f0ea"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1786300114351-c0c73bb6fe85?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         },
         {
-          "name": "Lilac",
+          "name": "Purple",
           "colours": [
-            "#cdb8e6",
-            "#7c9a6d",
-            "#d9c9ee"
+            "#6a3d8f",
+            "#c9a23e",
+            "#6a3d8f"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1774438462976-59324bac9b26?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         }
       ]
@@ -275,13 +275,13 @@
       "colourName": "Mustard",
       "variants": [
         {
-          "name": "Indigo",
+          "name": "Blue and pink",
           "colours": [
-            "#2c3e7a",
-            "#c8292f",
-            "#c8292f"
+            "#2c4f9a",
+            "#e58fa8",
+            "#2c4f9a"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1787020308815-cf964f915b2b?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         }
       ]
@@ -308,23 +308,23 @@
       "colourName": "Mint",
       "variants": [
         {
-          "name": "Powder blue",
+          "name": "Blue",
           "colours": [
-            "#bcd4ea",
-            "#b98a2e",
-            "#b98a2e"
+            "#2f5fa8",
+            "#c9a23e",
+            "#2f5fa8"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1787020309274-bf8dd6614483?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         },
         {
-          "name": "Peach",
+          "name": "Orange",
           "colours": [
-            "#f6c9a8",
-            "#b98a2e",
-            "#b98a2e"
+            "#e8731c",
+            "#c9a23e",
+            "#e8731c"
           ],
-          "image": "",
+          "image": "https://images.unsplash.com/photo-1754782806540-a3c773ac0c9c?auto=format&fit=crop&w=700&q=75",
           "image2": ""
         }
       ]

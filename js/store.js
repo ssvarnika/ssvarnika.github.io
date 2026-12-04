@@ -104,16 +104,16 @@ function weaves() {
 /* ---------- catalogue ---------- */
 const hex = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#ccc';
 // Colour options: the saree as listed is option 0; s.variants adds more, each with its own colours and optional photos
-const variants = s => [{ name: s.colourName || 'As shown', colours: s.colours, image: s.image, image2: s.image2 }, ...(Array.isArray(s.variants) ? s.variants : [])];
-// A colour without its own photo keeps the main photo (labelled with the colour pictured) instead of switching to a drawing
-const view = (s, vi) => { const vs = variants(s), v = vs[vi] || vs[0], own = !vi || safeImg(v.image);
-  return { ...s, colours: own || !safeImg(s.image) ? v.colours || s.colours : s.colours, image: own ? (vi ? v.image : s.image) : s.image, image2: own ? (vi ? v.image2 || '' : s.image2) : s.image2, colourName: v.name, pictured: own ? '' : vs[0].name }; };
-const note = v => v.pictured && safeImg(v.image) ? `<span class="pictured">Shown in ${esc(v.pictured)} · ask for a ${esc(v.colourName)} photo</span>` : '';
+// Colour options: option 0 is the saree as listed; once a saree has a photo, only colours with their own photo are offered
+const variants = s => { const extra = Array.isArray(s.variants) ? s.variants : [], hasPhoto = !!safeImg(s.image);
+  return [{ name: s.colourName || 'As shown', colours: s.colours, image: s.image, image2: s.image2 }, ...extra.filter(v => v && v.name && (!hasPhoto || safeImg(v.image)))]; };
+const view = (s, vi) => { const v = variants(s)[vi] || variants(s)[0];
+  return { ...s, colours: v.colours || s.colours, image: vi ? v.image || '' : s.image, image2: vi ? v.image2 || '' : s.image2, colourName: v.name }; };
 const sw = (v, i, sel, id) => `<button type="button" class="sw-b" role="radio" aria-checked="${i === sel}" data-sw="${esc(id)}" data-vi="${i}" title="${esc(v.name)}" aria-label="${esc(v.name)}" style="--a:${hex(v.colours?.[0])};--b:${hex(v.colours?.[1])}"></button>`;
 const swatchRow = (s, sel, big) => { const vs = variants(s); return vs.length > 1 ? `<div class="sws${big ? ' big' : ''}" role="radiogroup" aria-label="Colour">${vs.map((v, i) => sw(v, i, sel, s.id)).join('')}${big ? `<span class="sw-name">Colour: <b>${esc(vs[sel].name)}</b></span>` : ''}</div>` : (big ? '' : '<div class="sws" aria-hidden="true"></div>'); };
-const cardPic = (s, vi, i) => { const v = view(s, vi); return media(v, { n: i, hover: true, vb: '0 6 220 308', fit: 'slice' }) + note(v); };
+const cardPic = (s, vi, i) => { const v = view(s, vi); return media(v, { n: i, hover: true, vb: '0 6 220 308', fit: 'slice' }) ; };
 const bigPic = (s, vi) => { const v = view(s, vi), imgs = [safeImg(v.image), safeImg(v.image2)].filter(Boolean);
-  return media(v, { n: 1, vb: '-60 -10 340 540' }) + note(v) + (imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, k) => `<button data-src="${esc(u)}" aria-label="Photo ${k + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''); };
+  return media(v, { n: 1, vb: '-60 -10 340 540' }) + (imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, k) => `<button data-src="${esc(u)}" aria-label="Photo ${k + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''); };
 
 function card(s, i) {
   const sold = s.status === 'sold', off = s.mrp > s.price ? Math.round((1 - s.price / s.mrp) * 100) : 0;
