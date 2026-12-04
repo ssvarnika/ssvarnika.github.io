@@ -13,7 +13,7 @@ No server or database is needed. GitHub Pages serves the site, and the admin sav
 
 1. Free GitHub accounts can only publish Pages from a **public** repository. Open the repository's **Settings → General → Danger Zone → Change visibility** and make it public (paid plans can keep it private).
 2. Open **Settings → Pages**. Under *Build and deployment* choose **Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
-3. After a minute or two the site is live at `https://<your-account>.github.io/ss-varnika/`, and the admin at `.../ss-varnika/admin.html`.
+3. After a minute or two the site is live at `https://ssvarnika.github.io/`, and the admin at `https://ssvarnika.github.io/admin.html`. (A repository named `<account>.github.io` is served at the root of that address.)
 4. Optional: to use your own domain such as `ssvarnika.in`, add it under **Settings → Pages → Custom domain** and follow GitHub's DNS steps.
 
 ## Signing in to the admin
@@ -21,9 +21,9 @@ No server or database is needed. GitHub Pages serves the site, and the admin sav
 The admin needs a GitHub access key (a fine-grained personal access token) so it can save to this repository:
 
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. Repository access: **Only select repositories** → this repository.
+2. Resource owner: **ssvarnika** (the organisation must allow fine-grained tokens: organisation **Settings → Personal access tokens**). Repository access: **Only select repositories** → this repository.
 3. Repository permissions: **Contents → Read and write**. Generate and copy it.
-4. Open `admin.html`, enter the account, repository (`ss-varnika`), branch (`main`) and the key.
+4. Open `admin.html`, enter the account (`ssvarnika`), repository (`ssvarnika.github.io`), branch (`main`) and the key.
 
 The key is kept only in that browser. Never paste it into the code or commit it. Revoke it on GitHub if a phone or laptop is lost.
 

@@ -244,7 +244,7 @@ async function start() {
 async function init() {
   fillSelects();
   const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
-  if (m) { $('#cOwner').value = m[1]; const seg = location.pathname.split('/').filter(Boolean)[0]; if (seg && !/\.html$/.test(seg)) $('#cRepo').value = seg; }
+  if (m) { $('#cOwner').value = m[1]; const seg = location.pathname.split('/').filter(Boolean)[0]; $('#cRepo').value = seg && !/\.html$/.test(seg) ? seg : location.hostname.toLowerCase(); }
   $('#cf').onsubmit = async e => {
     e.preventDefault(); demo = false;
     cfg = { owner: $('#cOwner').value.trim(), repo: $('#cRepo').value.trim(), branch: $('#cBranch').value.trim() || 'main', token: $('#cToken').value.trim() };
