@@ -214,8 +214,8 @@ async function init() {
   let demo = false;
   try { const r = await load(); D = { settings: r.data.settings || {}, sarees: Array.isArray(r.data.sarees) ? r.data.sarees : [] }; demo = r.demo; }
   catch (e) { $('#grid').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
-  $('#credits').innerHTML = 'Model photos from Unsplash by ' + [...new Map(Object.values(STOCK).map(p => [p.by, p])).values()].map(p => `<a href="${p.url}" target="_blank" rel="noopener" style="display:inline;padding:0">${esc(p.by)}</a>`).join(', ') + '. Replace them with your own in the admin page.';
-  $('#credits').hidden = !!(D.settings.banners || []).length;
+  // Claim photo copyright only once the boutique's own banners replace the stock photos
+  $('#credits').textContent = (D.settings.banners || []).length ? 'All photos © S&S Varnika.' : '';
   $('#sampleNote').hidden = !D.sarees.some(s => /^(kv-001|bn-002)$/.test(s.id));
   const fabs = [...new Set(FABRICS.concat(D.sarees.map(s => s.fabric).filter(Boolean)))];
   const opts = l => l.map(x => Array.isArray(x) ? `<option value="${esc(x[0])}">${esc(x[1])}</option>` : `<option>${esc(x)}</option>`).join('');
