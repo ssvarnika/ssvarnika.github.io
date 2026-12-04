@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const CFG_KEY = 'ssv-admin-cfg';
 const API = 'https://api.github.com';
 let cfg = null, demo = false, D = { settings: {}, sarees: [] }, sha = null;
-let editing = null, newPhoto = null; // newPhoto: {blob, dataUrl}
+let editing = null, newPhoto = null, newPhoto2 = null, newBanner = null; // {blob, dataUrl}
 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
@@ -45,15 +45,15 @@ async function putImage(path, blob) {
   await gh('contents/' + path, { method: 'PUT', body: JSON.stringify({ message: 'Add photo ' + path, content: btoa(s), branch: cfg.branch }) });
 }
 async function delImage(path) {
-  if (demo || !/^images\/sarees\//.test(path || '')) return;
+  if (demo || !/^images\/(sarees|banners)\//.test(path || '')) return;
   try { const j = await gh(`contents/${path}?ref=${encodeURIComponent(cfg.branch)}`); await gh('contents/' + path, { method: 'DELETE', body: JSON.stringify({ message: 'Remove photo ' + path, sha: j.sha, branch: cfg.branch }) }); } catch {}
 }
 
 /* ---------- photo: resize, pick colours ---------- */
-async function prepPhoto(file) {
+async function prepPhoto(file, wide) {
   if (!/^image\//.test(file.type)) throw new Error('Please choose a photo file.');
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read that photo. Try a JPEG or PNG.')); i.src = URL.createObjectURL(file); });
-  const max = demo ? 900 : 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const max = demo ? (wide ? 1400 : 900) : (wide ? 2200 : 1600), k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
   const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
   // sample colours: body (centre), border (bottom), pallu (upper right)
@@ -78,8 +78,12 @@ function setPreview(s) {
   const d = $('#drop');
   d.innerHTML = (newPhoto ? `<img src="${esc(newPhoto.dataUrl)}" alt="">` : s && s.image ? media(s, 'pv') : '') + `<span>${newPhoto || s?.image ? 'Change photo' : 'Tap to add a photo<br>or drop it here'}</span>`;
 }
+function setPreview2(s) {
+  const d = $('#drop2'), u = newPhoto2 ? newPhoto2.dataUrl : SSV.safeImg(s?.image2);
+  d.innerHTML = (u ? `<img src="${esc(u)}" alt="">` : '') + `<span>${u ? 'Change worn photo' : 'Add a photo of it being worn (optional)'}</span>`;
+}
 function resetForm() {
-  editing = null; newPhoto = null; $('#sf').reset();
+  editing = null; newPhoto = null; newPhoto2 = null; setPreview2(null); $('#sf').reset();
   $('#formTitle').textContent = 'Add a saree'; $('#saveBtn').textContent = 'Save saree';
   $('#sId').value = nextId(''); $('#sId').readOnly = false;
   ['#e8731c', '#1f5a2c', '#c9a23e'].forEach((v, i) => $('#c' + i).value = v);
@@ -87,7 +91,7 @@ function resetForm() {
 }
 function editSaree(id) {
   const s = D.sarees.find(x => x.id === id); if (!s) return;
-  editing = id; newPhoto = null;
+  editing = id; newPhoto = null; newPhoto2 = null; setPreview2(s);
   $('#sName').value = s.name || ''; $('#sFabric').value = s.fabric || ''; $('#sOcc').value = s.occasion || OCCASIONS[0];
   $('#sPrice').value = s.price || ''; $('#sMrp').value = s.mrp || ''; $('#sId').value = s.id; $('#sId').readOnly = true;
   (s.colours || []).slice(0, 3).forEach((v, i) => { if (/^#[0-9a-f]{6}$/i.test(v)) $('#c' + i).value = v; });
@@ -109,6 +113,9 @@ function renderList() {
 function fillSettings() {
   const s = D.settings;
   [['tWa', 'whatsapp'], ['tPhone', 'phone'], ['tAddr', 'address'], ['tHours', 'hours'], ['tMap', 'mapUrl'], ['tEmail', 'email'], ['tInsta', 'instagram'], ['tAnn', 'announcement']].forEach(([i, k]) => $('#' + i).value = s[k] || '');
+  const o = s.offers || {};
+  $('#oOn').checked = o.enabled !== false; $('#oTitle').value = o.title || 'Unlock offers on WhatsApp'; $('#oDelay').value = o.delay || 3;
+  $('#oText').value = o.text || 'Be the first to see new arrivals, festive collections and boutique-only offers.'; $('#oSheet').value = o.sheetUrl || '';
 }
 
 async function busy(btn, fn) {
@@ -123,20 +130,19 @@ async function onSave(e) {
   if (!editing && D.sarees.some(s => s.id === id)) return toast('That saree code is already used. Pick another.', true);
   await busy($('#saveBtn'), async () => {
     const old = editing && D.sarees.find(s => s.id === editing);
-    let image = old?.image || '';
-    if (newPhoto) {
-      if (demo) image = newPhoto.dataUrl;
-      else { const path = `images/sarees/${id}-${Date.now().toString(36)}.jpg`; await putImage(path, newPhoto.blob); image = path; }
-    }
+    const up = async (p, n) => { if (demo) return p.dataUrl; const path = `images/sarees/${id}-${n}${Date.now().toString(36)}.jpg`; await putImage(path, p.blob); return path; };
+    const image = newPhoto ? await up(newPhoto, '') : old?.image || '';
+    const image2 = newPhoto2 ? await up(newPhoto2, 'w') : old?.image2 || '';
     const rec = {
       id, name: $('#sName').value.trim(), fabric: $('#sFabric').value.trim(), occasion: $('#sOcc').value,
       price: Math.round(+$('#sPrice').value || 0), mrp: Math.round(+$('#sMrp').value || 0),
-      colours: [0, 1, 2].map(i => $('#c' + i).value), description: $('#sDesc').value.trim(), image,
+      colours: [0, 1, 2].map(i => $('#c' + i).value), description: $('#sDesc').value.trim(), image, image2,
       status: $('#sStatus').value, featured: $('#sFeat').checked, online: $('#sOnline').checked, inStore: $('#sStore').checked,
       added: old?.added || new Date().toLocaleDateString('en-CA')
     };
     await saveCat((editing ? 'Update ' : 'Add ') + rec.name, d => { const i = d.sarees.findIndex(s => s.id === id); if (i >= 0) d.sarees[i] = rec; else d.sarees.push(rec); });
     if (newPhoto && old?.image && old.image !== image) delImage(old.image);
+    if (newPhoto2 && old?.image2 && old.image2 !== image2) delImage(old.image2);
     toast(liveNote()); resetForm(); renderList();
   });
 }
@@ -147,7 +153,7 @@ async function onListClick(e) {
   if (b.dataset.a === 'edit') return editSaree(id);
   if (b.dataset.a === 'del') {
     if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.textContent = 'Delete'; } }, 4000); return; }
-    return busy(b, async () => { await saveCat('Remove ' + s.name, d => { d.sarees = d.sarees.filter(x => x.id !== id); }); delImage(s.image); if (editing === id) resetForm(); renderList(); toast(liveNote()); });
+    return busy(b, async () => { await saveCat('Remove ' + s.name, d => { d.sarees = d.sarees.filter(x => x.id !== id); }); delImage(s.image); delImage(s.image2); if (editing === id) resetForm(); renderList(); toast(liveNote()); });
   }
   if (b.dataset.a === 'sold') {
     const st = s.status === 'sold' ? 'available' : 'sold';
@@ -160,9 +166,50 @@ async function onSettings(e) {
   const v = i => $('#' + i).value.trim();
   const wa = v('tWa').replace(/\D/g, '');
   if (wa && wa.length < 10) return toast('The WhatsApp number looks too short. Include the country code, e.g. 91 and 10 digits.', true);
+  const sheet = v('oSheet');
+  if (sheet && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(sheet)) return toast('The Google Sheet link should look like https://script.google.com/macros/s/…/exec', true);
   await busy(e.submitter || $('#setf button'), async () => {
-    await saveCat('Update store details', d => { d.settings = { ...d.settings, whatsapp: wa, phone: v('tPhone'), address: v('tAddr'), hours: v('tHours'), mapUrl: v('tMap'), email: v('tEmail'), instagram: v('tInsta'), announcement: v('tAnn') }; });
+    const offers = { enabled: $('#oOn').checked, title: v('oTitle'), text: v('oText'), delay: Math.min(60, Math.max(1, +v('oDelay') || 3)), sheetUrl: sheet };
+    await saveCat('Update store details', d => { d.settings = { ...d.settings, whatsapp: wa, phone: v('tPhone'), address: v('tAddr'), hours: v('tHours'), mapUrl: v('tMap'), email: v('tEmail'), instagram: v('tInsta'), announcement: v('tAnn'), offers }; });
     toast(liveNote());
+  });
+}
+
+/* ---------- banners ---------- */
+const LINKS = [['#shop', 'New arrivals'], ...OCCASIONS.map(o => ['occasion:' + o, 'Occasion: ' + o]), ...FABRICS.map(f => ['fabric:' + f, 'Weave: ' + f]), ['#visit', 'Visit us'], ['#viewing', 'Book a private viewing']];
+function renderBanners() {
+  const b = D.settings.banners || [];
+  $('#blist').innerHTML = b.length ? b.map((x, i) => `<div class="item" style="grid-template-columns:120px minmax(0,1fr) auto"><div class="th" style="width:120px;height:75px"><img src="${esc(SSV.safeImg(x.image))}" alt=""></div>
+    <div><b>${esc(x.title)}</b><small>${esc(x.script || '')} ${x.button ? '· Button: ' + esc(x.button) : ''}</small></div>
+    <div class="acts">${i ? `<button class="btn ghost" data-b="up" data-i="${i}">Move up</button>` : ''}<button class="btn ghost" data-b="del" data-i="${i}">Delete</button></div></div>`).join('')
+    : '<p class="empty">No banners yet, so the home page shows the illustrated slides.</p>';
+}
+function setBannerPreview() {
+  $('#bdrop').innerHTML = (newBanner ? `<img src="${esc(newBanner.dataUrl)}" alt="">` : '') + `<span>${newBanner ? 'Change photo' : 'Tap to add a wide photo'}</span>`;
+}
+async function onBanner(e) {
+  e.preventDefault();
+  if (!newBanner) return toast('Please add a photo for the banner.', true);
+  await busy($('#bSave'), async () => {
+    const image = demo ? newBanner.dataUrl : `images/banners/b-${Date.now().toString(36)}.jpg`;
+    if (!demo) await putImage(image, newBanner.blob);
+    const rec = { image, script: $('#bScript').value.trim(), title: $('#bTitle').value.trim(), text: $('#bText').value.trim(), button: $('#bButton').value.trim(), link: $('#bLink').value };
+    await saveCat('Add banner ' + rec.title, d => { d.settings.banners = (d.settings.banners || []).concat(rec); });
+    newBanner = null; $('#bf').reset(); setBannerPreview(); renderBanners(); toast(liveNote());
+  });
+}
+async function onBannerList(e) {
+  const b = e.target.closest('[data-b]'); if (!b) return;
+  const i = +b.dataset.i, x = (D.settings.banners || [])[i]; if (!x) return;
+  if (b.dataset.b === 'del' && b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Tap again to delete'; return; }
+  await busy(b, async () => {
+    await saveCat((b.dataset.b === 'del' ? 'Remove' : 'Reorder') + ' banner', d => {
+      const l = d.settings.banners || [], j = l.findIndex(y => y.image === x.image); if (j < 0) return;
+      if (b.dataset.b === 'del') l.splice(j, 1); else if (j > 0) [l[j - 1], l[j]] = [l[j], l[j - 1]];
+      d.settings.banners = l;
+    });
+    if (b.dataset.b === 'del') delImage(x.image);
+    renderBanners(); toast(liveNote());
   });
 }
 
@@ -170,7 +217,7 @@ async function start() {
   $('#mode').textContent = demo ? 'Demo mode, this browser only' : `Live: ${cfg.owner}/${cfg.repo}`;
   await fetchCat();
   $('#connect').hidden = true; $('#app').hidden = false; $('#logout').hidden = false; $('#logout').textContent = demo ? 'Exit demo' : 'Sign out';
-  fillSettings(); resetForm(); renderList();
+  fillSettings(); resetForm(); renderList(); renderBanners();
 }
 
 async function init() {
@@ -194,8 +241,18 @@ async function init() {
   };
   document.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
-    $('#tab-sarees').hidden = t.dataset.tab !== 'sarees'; $('#tab-settings').hidden = t.dataset.tab !== 'settings';
+    ['sarees', 'banners', 'settings'].forEach(k => $('#tab-' + k).hidden = t.dataset.tab !== k);
   });
+  $('#bLink').innerHTML = LINKS.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  const wire = (dz, fi, cb) => {
+    dz.onclick = () => fi.click(); dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+    fi.onchange = () => { cb(fi.files[0]); fi.value = ''; };
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); cb(e.dataTransfer.files[0]); };
+  };
+  wire($('#drop2'), $('#file2'), async f => { if (!f) return; try { newPhoto2 = await prepPhoto(f); setPreview2(); } catch (e) { toast(e.message, true); } });
+  wire($('#bdrop'), $('#bfile'), async f => { if (!f) return; try { newBanner = await prepPhoto(f, true); setBannerPreview(); } catch (e) { toast(e.message, true); } });
+  $('#bf').onsubmit = onBanner; $('#blist').onclick = onBannerList;
   const drop = $('#drop'), file = $('#file');
   const take = async f => { if (!f) return; try { const p = await prepPhoto(f); newPhoto = p; p.colours.forEach((c, i) => $('#c' + i).value = c); setPreview(); } catch (e) { toast(e.message, true); } };
   drop.onclick = () => file.click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };

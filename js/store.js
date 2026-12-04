@@ -1,8 +1,10 @@
 {
-const { esc, inr, load, waLink, waNumber, media, FABRICS, OCCASIONS } = SSV;
+const { esc, inr, load, waLink, waNumber, media, lady, safeImg, FABRICS, OCCASIONS } = SSV;
 const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let D = { settings: {}, sarees: [] };
 
+const PRICES = [['0-5000', 'Under ₹5,000'], ['5000-15000', '₹5,000 to ₹15,000'], ['15000-30000', '₹15,000 to ₹30,000'], ['30000-99999999', 'Above ₹30,000']];
 const WEAVES = [
   ['Kanjivaram silk', 'Kanchipuram, Tamil Nadu', 'Heavy mulberry silk with real zari, temple borders and a pallu woven separately and interlocked by hand. The first choice for a South Indian wedding.'],
   ['Banarasi silk', 'Varanasi, Uttar Pradesh', 'Fine silk woven with gold and silver zari brocade: jaal, buttas and floral bels. Regal for receptions and North Indian ceremonies.'],
@@ -13,132 +15,212 @@ const WEAVES = [
   ['Chanderi', 'Chanderi, Madhya Pradesh', 'Sheer silk-cotton with a soft sheen and small coin buttis. An easy elegance for work and small functions.'],
   ['Cotton & linen', 'Narayanpet, Mangalagiri and more', 'Breathable handlooms for Hyderabad summers, everyday wear and the office.']
 ];
-const OCC_NOTE = { 'Bridal & wedding': 'Muhurtham, reception, trousseau', 'Festive': 'Diwali, Sankranti, Bathukamma', 'Party & reception': 'Sangeet, evenings, parties', 'Everyday elegance': 'Office, pujas, gatherings' };
-
+const OCC = {
+  'Bridal & wedding': ['Muhurtham, reception, trousseau', '#7a1526'],
+  'Festive': ['Diwali, Sankranti, Bathukamma', '#1f5a2c'],
+  'Party & reception': ['Sangeet, evenings, parties', '#9b3d5a'],
+  'Everyday elegance': ['Office, pujas, gatherings', '#b4500f']
+};
 const msgFor = s => `Namaste S&S Varnika! I'm interested in "${s.name}" (code ${s.id}, ${inr(s.price)}). Is it available? Please share more photos.`;
+const waA = (text, cls, label) => `<a class="btn ${cls}" target="_blank" rel="noopener" href="${esc(waLink(D.settings, text))}">${cls === 'wa' ? '<svg class="wa-ico"><use href="#wa"/></svg>' : ''}${label}</a>`;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 function setWa() {
-  document.querySelectorAll('[data-wa]').forEach(a => {
-    a.href = waLink(D.settings, a.dataset.wa);
-    a.target = '_blank'; a.rel = 'noopener';
-  });
+  document.querySelectorAll('[data-wa]').forEach(a => { a.href = waLink(D.settings, a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
+}
+const forOcc = o => D.sarees.filter(s => s.occasion === o && s.status !== 'sold');
+const trio = list => { const l = list.length ? list : D.sarees; return [0, 1, 2].map(i => l[i % Math.max(l.length, 1)] || {}); };
+const figs = list => trio(list).map((s, i) => lady(s, { n: i + 1, bg: false, flip: i === 2, label: s.name })).join('');
+
+/* ---------- banner slideshow ---------- */
+function slides() {
+  const banners = (D.settings.banners || []).filter(b => safeImg(b.image));
+  const open = new Date() < new Date(2026, 11, 6);
+  const def = [
+    { bg: '#7a1526', script: 'Flaunt With Confidence', title: 'Draped for your most beautiful day', text: 'Kanjivarams and Banarasis for the muhurtham, the reception and every ritual in between.', button: 'Shop bridal sarees', link: 'occasion:Bridal & wedding', list: forOcc('Bridal & wedding') },
+    { bg: '#1f5a2c', script: 'Festive edit', title: 'Silks that light up every festival', text: 'Pochampally, Gadwal and Banarasi weaves for Diwali, Sankranti and Bathukamma.', button: 'Shop festive sarees', link: 'occasion:Festive', list: forOcc('Festive') },
+    { bg: '#d9661a', script: open ? 'Grand inauguration' : 'Visit us', title: open ? 'Our doors open on 5 December' : 'Come drape it in our boutique', text: open ? 'Join Shanti and Suma from 3:00 PM on Saturday, 5 December 2026, at SMR Vinay Fountainhead, Hyderabad.' : 'See every weave in hand, try the drape and take your time with family.', button: 'Plan your visit', link: '#visit', list: D.sarees.filter(s => s.featured) }
+  ];
+  const items = banners.length ? banners.map(b => ({ ...b, photo: true })) : def;
+  $('#track').innerHTML = items.map((b, i) => {
+    const H = i === 0 ? 'h1' : 'h2';
+    const tx = `<div class="tx">${b.script ? `<span class="script">${esc(b.script)}</span>` : ''}<${H}>${esc(b.title || '')}</${H}>${b.text ? `<p>${esc(b.text)}</p>` : ''}
+      <div class="actions">${b.button ? `<a class="btn light" href="#shop" data-link="${esc(b.link || '#shop')}">${esc(b.button)}</a>` : ''}${waA('Namaste! I\'d like help choosing a saree.', 'wa', 'Ask us on WhatsApp')}</div></div>`;
+    return b.photo
+      ? `<div class="slide photo" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}"><img src="${esc(safeImg(b.image))}" alt="${esc(b.title || 'S&S Varnika saree')}" ${i ? 'loading="lazy"' : ''}>${tx}</div>`
+      : `<div class="slide" style="background:${b.bg}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}">${tx}<div class="art"><div class="arch"></div><div class="figs">${figs(b.list)}</div></div></div>`;
+  }).join('');
+  $('#dots').innerHTML = items.map((_, i) => `<button aria-label="Show slide ${i + 1}" data-i="${i}"></button>`).join('');
+  const track = $('#track'), n = items.length;
+  const cur = () => Math.round(track.scrollLeft / track.clientWidth);
+  const go = i => track.scrollTo({ left: ((i + n) % n) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  const mark = () => document.querySelectorAll('#dots button').forEach((d, i) => d.setAttribute('aria-current', i === cur()));
+  track.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true }); mark();
+  $('#dots').onclick = e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
+  $('#prev').onclick = () => go(cur() - 1); $('#next').onclick = () => go(cur() + 1);
+  $('.arrows').hidden = n < 2; $('#dots').hidden = n < 2;
+  let paused = false; const sl = $('.slides');
+  sl.addEventListener('mouseenter', () => paused = true); sl.addEventListener('mouseleave', () => paused = false);
+  sl.addEventListener('focusin', () => paused = true); sl.addEventListener('focusout', () => paused = false);
+  if (!reduce && n > 1) setInterval(() => { if (!paused && !document.hidden && !$('dialog[open]')) go(cur() + 1); }, 6500);
 }
 
-function heroArches() {
-  const pick = D.sarees.filter(s => s.featured && s.status !== 'sold');
-  const list = (pick.length >= 3 ? pick : pick.concat(D.sarees.filter(s => !pick.includes(s)))).slice(0, 3);
-  $('#heroArches').innerHTML = list.map((s, i) => `<figure class="arch" style="margin:0">${media(s, 'h' + i)}<figcaption>${esc(s.fabric)}</figcaption></figure>`).join('');
+function follow(link) {
+  if (/^occasion:/.test(link)) { reset(); $('#fOcc').value = link.slice(9); render(); $('#shop').scrollIntoView(); return true; }
+  if (/^fabric:/.test(link)) { reset(); $('#fFab').value = link.slice(7); render(); $('#shop').scrollIntoView(); return true; }
+  const t = /^#[\w-]+$/.test(link) && document.querySelector(link); if (t) { t.scrollIntoView(); return true; }
+  return false;
 }
 
 function occasions() {
   $('#occ').innerHTML = OCCASIONS.map((o, i) => {
-    const s = D.sarees.find(x => x.occasion === o && x.image) || D.sarees.find(x => x.occasion === o) || { id: 'o' + i, name: o, fabric: '', colours: [] };
-    const n = D.sarees.filter(x => x.occasion === o && x.status !== 'sold').length;
-    return `<button data-occ="${esc(o)}"><div class="win">${media(s, 'o' + i)}</div><h3>${esc(o)}</h3><small>${esc(OCC_NOTE[o] || '')}${n ? ' · ' + n + ' sarees' : ''}</small></button>`;
+    const list = forOcc(o), withPhoto = D.sarees.find(x => x.occasion === o && (x.image2 || x.image));
+    const pic = withPhoto ? `<img src="${esc(safeImg(withPhoto.image2) || safeImg(withPhoto.image))}" alt="">`
+      : lady(list[0] || D.sarees.find(x => x.occasion === o) || {}, { n: i, bg: OCC[o]?.[1] || '#7a1526', vb: '-12 10 244 350', fit: 'slice', label: o });
+    return `<button data-occ="${esc(o)}"><div class="tile frame">${pic}</div><div class="lab"><b>${esc(o)}</b><small>${esc(OCC[o]?.[0] || '')}${list.length ? ' · ' + list.length + ' sarees' : ''}</small></div></button>`;
   }).join('');
-  $('#occ').onclick = e => { const b = e.target.closest('[data-occ]'); if (!b) return; $('#fOcc').value = b.dataset.occ; render(); $('#shop').scrollIntoView(); };
+  $('#occ').onclick = e => { const b = e.target.closest('[data-occ]'); if (b) follow('occasion:' + b.dataset.occ); };
 }
 
 function weaves() {
   $('#wv').innerHTML = WEAVES.map(([n, from, d]) => `<article><h3>${esc(n)}</h3><div class="from">${esc(from)}</div><p>${esc(d)}</p><button class="btn" data-fab="${esc(n)}">See ${esc(n.split(' ')[0])} sarees</button></article>`).join('');
-  $('#wv').onclick = e => { const b = e.target.closest('[data-fab]'); if (!b) return; $('#fFab').value = b.dataset.fab; render(); $('#shop').scrollIntoView(); };
-  const step = d => { const w = $('#wv'); w.scrollBy({ left: d * (w.firstElementChild?.offsetWidth + 16 || 300), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  $('#wv').onclick = e => { const b = e.target.closest('[data-fab]'); if (b) follow('fabric:' + b.dataset.fab); };
+  const step = d => { const w = $('#wv'); w.scrollBy({ left: d * ((w.firstElementChild?.offsetWidth || 300) + 16), behavior: reduce ? 'auto' : 'smooth' }); };
   $('#wvPrev').onclick = () => step(-1); $('#wvNext').onclick = () => step(1);
   $('#wv').onkeydown = e => { if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } };
 }
 
+/* ---------- catalogue ---------- */
 function card(s, i) {
-  const sold = s.status === 'sold';
-  const where = [s.online !== false && 'Online', s.inStore !== false && 'In store'].filter(Boolean).join(' · ');
+  const sold = s.status === 'sold', off = s.mrp > s.price ? Math.round((1 - s.price / s.mrp) * 100) : 0;
+  const where = [s.online !== false && 'online', s.inStore !== false && 'in store'].filter(Boolean).join(' and ');
   return `<article class="card">
-    <button class="ph" data-open="${esc(s.id)}" aria-label="View ${esc(s.name)}">${media(s, i)}${sold ? '<span class="tag sold">Sold</span>' : s.featured ? '<span class="tag">Featured</span>' : ''}</button>
+    <button class="ph frame" data-open="${esc(s.id)}" aria-label="View ${esc(s.name)}">${media(s, { n: i, hover: true, vb: '0 6 220 308', fit: 'slice' })}${sold ? '<span class="tag sold">Sold out</span>' : s.featured ? '<span class="tag">New</span>' : ''}${off && !sold ? `<span class="tag off">${off}% off</span>` : ''}</button>
     <div class="bd"><div class="meta">${esc(s.fabric)} · ${esc(s.occasion)}</div>
       <h3>${esc(s.name)}</h3>
-      <div class="price">${inr(s.price)}${s.mrp > s.price ? `<s>${inr(s.mrp)}</s>` : ''}</div>
-      <div class="where">${where ? 'Available ' + esc(where.toLowerCase()) : ''}</div>
-      ${sold ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(waLink(D.settings, `Namaste! "${s.name}" (code ${s.id}) is sold. Do you have something similar?`))}">Ask for similar</a>`
-             : `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(D.settings, msgFor(s)))}"><svg class="wa-ico"><use href="#wa"/></svg>Enquire on WhatsApp</a>`}
+      <div class="price">${inr(s.price)}${off ? `<s>${inr(s.mrp)}</s>` : ''}</div>
+      <div class="where">${where ? 'Available ' + esc(where) : ''}</div>
+      ${sold ? waA(`Namaste! "${s.name}" (code ${s.id}) is sold. Do you have something similar?`, 'ghost', 'Ask for similar') : waA(msgFor(s), 'wa', 'Enquire on WhatsApp')}
     </div></article>`;
 }
-
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), o = $('#fOcc').value, f = $('#fFab').value, p = $('#fPrice').value;
   const [lo, hi] = p ? p.split('-').map(Number) : [0, Infinity];
   const onl = $('#cOnline').getAttribute('aria-pressed') === 'true', av = $('#cAvail').getAttribute('aria-pressed') === 'true';
-  const r = D.sarees.filter(s =>
-    (!q || [s.name, s.fabric, s.occasion, s.description, s.id].join(' ').toLowerCase().includes(q)) &&
-    (!o || s.occasion === o) && (!f || s.fabric === f) && s.price >= lo && s.price < hi &&
-    (!onl || s.online !== false) && (!av || s.status !== 'sold'));
+  const r = D.sarees.filter(s => (!q || [s.name, s.fabric, s.occasion, s.description, s.id].join(' ').toLowerCase().includes(q)) &&
+    (!o || s.occasion === o) && (!f || s.fabric === f) && s.price >= lo && s.price < hi && (!onl || s.online !== false) && (!av || s.status !== 'sold'));
   const sort = $('#fSort').value;
   r.sort((a, b) => sort === 'lo' ? a.price - b.price : sort === 'hi' ? b.price - a.price : (a.status === 'sold') - (b.status === 'sold') || String(b.added).localeCompare(String(a.added)));
   return r;
 }
-
 function render() {
   const r = filtered();
   $('#count').textContent = r.length + (r.length === 1 ? ' saree' : ' sarees');
   $('#grid').innerHTML = r.length ? r.map(card).join('')
-    : `<div class="empty" style="grid-column:1/-1"><p>No sarees match these filters yet.</p><a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(D.settings, 'Namaste! I am looking for a saree. Can you help?'))}">Tell us what you are looking for</a></div>`;
+    : `<div class="empty" style="grid-column:1/-1"><p>No sarees match these filters yet. Tell us what you have in mind and we will look for you.</p>${waA('Namaste! I am looking for a saree. Can you help?', 'wa', 'Tell us on WhatsApp')}</div>`;
 }
+function reset() { $('#q').value = ''; ['#fOcc', '#fFab', '#fPrice'].forEach(i => $(i).value = ''); }
 
 function open(id) {
   const s = D.sarees.find(x => x.id === id); if (!s) return;
-  const sold = s.status === 'sold';
-  $('#dlgBody').innerHTML = `<div class="ph">${media(s, 'd')}</div><div class="bd">
-    <div class="meta" style="color:var(--muted);font-size:14px">${esc(s.fabric)} · ${esc(s.occasion)} · Code ${esc(s.id)}</div>
-    <h2 style="font-size:30px">${esc(s.name)}</h2>
+  const sold = s.status === 'sold', imgs = [safeImg(s.image), safeImg(s.image2)].filter(Boolean);
+  $('#dlgBody').innerHTML = `<div class="ph">${media(s, { n: 1, vb: '-60 -10 340 540' })}${imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button data-src="${esc(u)}" aria-label="Photo ${i + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''}</div><div class="bd">
+    <div style="color:var(--muted);font-size:14px">${esc(s.fabric)} · ${esc(s.occasion)} · Code ${esc(s.id)}</div>
+    <h2 style="font-size:36px">${esc(s.name)}</h2>
     <div class="price" style="font-size:24px">${inr(s.price)}${s.mrp > s.price ? `<s>${inr(s.mrp)}</s>` : ''}</div>
-    <div class="swatches">${(s.colours || []).map(c => `<i style="background:${esc(/^#[0-9a-f]{3,8}$/i.test(c) ? c : '#ccc')}"></i>`).join('')}</div>
+    <div class="swatches">${(s.colours || []).map(c => `<i style="background:${/^#[0-9a-f]{3,8}$/i.test(c) ? c : '#ccc'}"></i>`).join('')}</div>
     <p>${esc(s.description)}</p>
     <p class="where">${sold ? 'This saree has found its home.' : [s.online !== false && 'Can be ordered online', s.inStore !== false && 'available to see in store'].filter(Boolean).join(', ')}</p>
-    ${sold ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(waLink(D.settings, `Namaste! "${s.name}" is sold. Do you have something similar?`))}">Ask for something similar</a>`
-           : `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(D.settings, msgFor(s)))}"><svg class="wa-ico"><use href="#wa"/></svg>Enquire on WhatsApp</a>
-              <a class="btn ghost" target="_blank" rel="noopener" href="${esc(waLink(D.settings, `Namaste! I'd like to see "${s.name}" (code ${s.id}) in store. When can I visit?`))}">Reserve to see in store</a>`}
+    ${sold ? waA(`Namaste! "${s.name}" is sold. Do you have something similar?`, 'ghost', 'Ask for something similar')
+           : waA(msgFor(s), 'wa', 'Enquire on WhatsApp') + waA(`Namaste! I'd like to see "${s.name}" (code ${s.id}) in store. When can I visit?`, 'ghost', 'Reserve to see in store')}
   </div>`;
-  const d = $('#dlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  $('#dlgBody').querySelector('.thumbs')?.addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (b) $('#dlgBody .ph>img').src = b.dataset.src; });
+  show($('#dlg'));
 }
+const show = d => d.showModal ? d.showModal() : d.setAttribute('open', '');
 
+/* ---------- store info ---------- */
 function info() {
   const s = D.settings, soon = '<span class="todo">Coming soon</span>';
   const ph = s.phone ? esc(s.phone) : waNumber(s) ? '+' + esc(waNumber(s)) : soon;
   $('#info').innerHTML = `<dt>Address</dt><dd>${s.address ? esc(s.address) : soon}</dd><dt>Timings</dt><dd>${s.hours ? esc(s.hours) : soon}</dd><dt>Phone</dt><dd>${ph}</dd>${s.email ? `<dt>Email</dt><dd>${esc(s.email)}</dd>` : ''}`;
-  if (/^https:\/\//.test(s.mapUrl || '')) { $('#mapBtn').href = s.mapUrl; $('#mapBtn').target = '_blank'; $('#mapBtn').rel = 'noopener'; $('#mapBtn').hidden = false; }
-  $('#fContact').innerHTML = [s.address && `<p style="margin:0 0 6px">${esc(s.address)}</p>`, (s.phone || waNumber(s)) && `<p style="margin:0 0 6px">${ph}</p>`,
+  const q = encodeURIComponent(s.address || 'S&S Varnika Hyderabad');
+  $('#mapBtn').href = /^https:\/\//.test(s.mapUrl || '') ? s.mapUrl : 'https://www.google.com/maps/search/?api=1&query=' + q;
+  $('#mapFrame').src = 'https://www.google.com/maps?q=' + q + '&output=embed';
+  $('#fContact').innerHTML = [s.address && `<p style="margin:0 0 6px">${esc(s.address)}</p>`, s.hours && `<p style="margin:0 0 6px">${esc(s.hours)}</p>`,
+    (s.phone || waNumber(s)) && `<p style="margin:0 0 6px">${ph}</p>`,
     `<a target="_blank" rel="noopener" href="${esc(waLink(s, 'Namaste S&S Varnika!'))}">WhatsApp us</a>`,
     /^https:\/\//.test(s.instagram || '') && `<a target="_blank" rel="noopener" href="${esc(s.instagram)}">Instagram</a>`].filter(Boolean).join('');
   if (s.announcement) { $('#notice').textContent = s.announcement; $('#notice').hidden = false; }
 }
 
-function toran() {
-  const g = document.getElementById('tr'); let h = '';
-  for (let x = 20; x < 1200; x += 60) {
-    h += `<use href="#leaf" transform="translate(${x + 30} 8)"/><g transform="translate(${x} 20)"><use href="#flower"/></g><g transform="translate(${x} 42)"><use href="#flower" transform="scale(.8)"/></g>`;
-  }
-  g.innerHTML = h;
+/* ---------- private viewing ---------- */
+function viewing() {
+  $('#vOcc').innerHTML = OCCASIONS.map(o => `<option>${esc(o)}</option>`).join('');
+  const t = new Date(); $('#vDate').min = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  $('#vf').onsubmit = e => {
+    e.preventDefault();
+    const d = $('#vDate').value ? new Date($('#vDate').value + 'T12:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+    const msg = `Namaste S&S Varnika! I'd like to book a private viewing.\nName: ${$('#vName').value.trim()}\nDate: ${d}\nOccasion: ${$('#vOcc').value}\nComing: ${$('#vPeople').value}${$('#vMsg').value.trim() ? '\nLooking for: ' + $('#vMsg').value.trim() : ''}`;
+    window.open(waLink(D.settings, msg), '_blank', 'noopener');
+  };
+}
+
+/* ---------- offers popup ---------- */
+const OFF_KEY = 'ssv-offers';
+function offers() {
+  const o = D.settings.offers || {}, dlg = $('#offers');
+  if (o.title) $('#offTitle').textContent = o.title;
+  if (o.text) $('#offText').textContent = o.text;
+  const pick = D.sarees.find(s => s.featured && s.status !== 'sold') || D.sarees[0] || {};
+  $('#offArt').insertAdjacentHTML('afterbegin', safeImg(o.image) ? `<img src="${esc(safeImg(o.image))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top">` : lady(pick, { n: 2, bg: '#d9661a', vb: '-20 -20 260 560', fit: 'slice' }));
+  const open = () => { $('#of').hidden = false; $('#ofDone').hidden = true; $('#ofErr').textContent = ''; show(dlg); };
+  $('#joinBtn').onclick = open;
+  dlg.addEventListener('close', () => { const st = store.get(OFF_KEY); if (!st || st.s !== 'joined') store.set(OFF_KEY, { s: 'later', t: Date.now() }); });
+  $('#of').onsubmit = async e => {
+    e.preventDefault();
+    const num = $('#ofPhone').value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(num)) { $('#ofErr').textContent = 'Please enter a 10-digit mobile number.'; $('#ofPhone').focus(); return; }
+    const name = $('#ofName').value.trim(), full = '+91 ' + num.slice(0, 5) + ' ' + num.slice(5);
+    const sheet = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.sheetUrl || '') ? o.sheetUrl : '';
+    if (sheet) {
+      try { await fetch(sheet, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ whatsapp: '+91' + num, name, source: 'Website popup', page: location.href }) }); } catch {}
+      $('#ofDoneText').textContent = `We will send our new arrivals and offers to ${full} on WhatsApp.`;
+    } else {
+      window.open(waLink(D.settings, `Namaste S&S Varnika! Please add me to your WhatsApp offers list.\nName: ${name || '-'}\nNumber: ${full}`), '_blank', 'noopener');
+      $('#ofDoneText').textContent = 'WhatsApp is opening with your request. Just press send, and we will add you to our offers list.';
+    }
+    store.set(OFF_KEY, { s: 'joined', t: Date.now() });
+    $('#of').hidden = true; $('#ofDone').hidden = false;
+  };
+  const st = store.get(OFF_KEY), wait = 3 * 864e5;
+  if (o.enabled !== false && !(st && (st.s === 'joined' || Date.now() - st.t < wait)))
+    setTimeout(() => { if (!$('dialog[open]')) open(); }, Math.max(1, +o.delay || 3) * 1000);
 }
 
 async function init() {
-  toran();
   document.getElementById('yr').textContent = new Date().getFullYear();
-  $('#fOcc').insertAdjacentHTML('beforeend', OCCASIONS.map(o => `<option>${esc(o)}</option>`).join(''));
   let demo = false;
-  try {
-    const r = await load(); const data = r.data; demo = r.demo;
-    D = { settings: data.settings || {}, sarees: Array.isArray(data.sarees) ? data.sarees : [] };
-    if (demo) { $('#notice').textContent = 'You are seeing demo changes from the admin console. Only this browser sees them.'; $('#notice').hidden = false; }
-    $('#sampleNote').hidden = !D.sarees.some(s => /^(kv-001|bn-002)$/.test(s.id));
-  } catch (e) {
-    $('#grid').innerHTML = `<p class="empty">${esc(e.message)}</p>`;
-  }
+  try { const r = await load(); D = { settings: r.data.settings || {}, sarees: Array.isArray(r.data.sarees) ? r.data.sarees : [] }; demo = r.demo; }
+  catch (e) { $('#grid').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+  $('#sampleNote').hidden = !D.sarees.some(s => /^(kv-001|bn-002)$/.test(s.id));
   const fabs = [...new Set(FABRICS.concat(D.sarees.map(s => s.fabric).filter(Boolean)))];
-  $('#fFab').insertAdjacentHTML('beforeend', fabs.map(f => `<option>${esc(f)}</option>`).join(''));
-  if (!demo) info(); else { const t = $('#notice').textContent; info(); $('#notice').textContent = t; }
-  setWa(); heroArches(); occasions(); weaves(); render();
+  const opts = l => l.map(x => Array.isArray(x) ? `<option value="${esc(x[0])}">${esc(x[1])}</option>` : `<option>${esc(x)}</option>`).join('');
+  ['#fOcc', '#fdOcc'].forEach(i => $(i).insertAdjacentHTML('beforeend', opts(OCCASIONS)));
+  ['#fFab', '#fdFab'].forEach(i => $(i).insertAdjacentHTML('beforeend', opts(fabs)));
+  ['#fPrice', '#fdPrice'].forEach(i => $(i).insertAdjacentHTML('beforeend', opts(PRICES)));
+  info();
+  if (demo) { $('#notice').textContent = 'You are seeing demo changes from the admin page. Only this browser sees them.'; $('#notice').hidden = false; }
+  slides(); setWa(); occasions(); weaves(); render(); viewing(); offers();
+  document.addEventListener('click', e => {
+    const l = e.target.closest('[data-link]'); if (l && follow(l.dataset.link)) e.preventDefault();
+    const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close();
+  });
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  $('#finder').onsubmit = e => { e.preventDefault(); reset(); $('#fOcc').value = $('#fdOcc').value; $('#fFab').value = $('#fdFab').value; $('#fPrice').value = $('#fdPrice').value; render(); $('#shop').scrollIntoView(); };
   ['#q', '#fOcc', '#fFab', '#fPrice', '#fSort'].forEach(id => $(id).addEventListener('input', render));
   ['#cOnline', '#cAvail'].forEach(id => $(id).addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); render(); }));
   $('#grid').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) open(b.dataset.open); });
-  $('#dlgX').onclick = () => $('#dlg').close();
-  $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) $('#dlg').close(); });
 }
 init();
 }

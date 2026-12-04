@@ -6,12 +6,12 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Varnika catalogue admin</title>
 <link rel="icon" href="images/favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Marcellus&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <style>
 .adm{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 80px}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,16px);background:var(--leaf-bg);color:#f6ead7}
-.bar img{width:40px;height:40px}.bar b{font:400 20px Marcellus,serif}
+.bar img{width:40px;height:40px}.bar b{font:600 24px var(--serif)}
 .bar .sp{margin-inline-start:auto}.bar .btn{color:#f6ead7;min-height:40px;padding:6px 14px}
 .mode{font-size:13px;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:999px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);margin-bottom:22px}
@@ -74,7 +74,8 @@ label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
   <div id="app" hidden>
     <div class="tabs" role="tablist">
       <button class="btn ghost" role="tab" aria-selected="true" data-tab="sarees">Sarees</button>
-      <button class="btn ghost" role="tab" aria-selected="false" data-tab="settings">Store details and WhatsApp</button>
+      <button class="btn ghost" role="tab" aria-selected="false" data-tab="banners">Home page banners</button>
+      <button class="btn ghost" role="tab" aria-selected="false" data-tab="settings">Store details, WhatsApp and offers</button>
     </div>
 
     <section id="tab-sarees">
@@ -82,7 +83,9 @@ label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
         <h2 id="formTitle">Add a saree</h2>
         <form id="sf" class="form f">
           <div><div class="drop" id="drop" tabindex="0" role="button" aria-label="Add photo"><span>Tap to add a photo<br>or drop it here</span></div>
-            <input type="file" id="file" accept="image/*" hidden><small>Portrait photos in daylight look best. We resize them for fast loading.</small></div>
+            <input type="file" id="file" accept="image/*" hidden><small>Main photo: the saree in daylight. We resize it for fast loading.</small>
+            <div class="drop" id="drop2" tabindex="0" role="button" aria-label="Add worn photo" style="margin-top:14px;aspect-ratio:3/2"><span>Add a photo of it being worn (optional)</span></div>
+            <input type="file" id="file2" accept="image/*" hidden><small>Shown when shoppers hover or tap through. A model or mannequin photo works best.</small></div>
           <div class="fields">
             <div class="w"><label for="sName">Saree name</label><input id="sName" required maxlength="90" placeholder="e.g. Temple border Kanjivaram in marigold"></div>
             <div><label for="sFabric">Fabric / weave</label><input id="sFabric" list="fabList" required></div>
@@ -106,9 +109,28 @@ label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
       </div>
     </section>
 
+    <section id="tab-banners" hidden>
+      <div class="panel">
+        <h2>Home page banners</h2>
+        <p class="help">These are the big slides at the top of the home page. Use wide photos of women wearing your sarees (landscape, at least 1600 pixels wide). Until you add one, the site shows illustrated slides.</p>
+        <form id="bf" class="form f" style="margin-top:18px">
+          <div><div class="drop" id="bdrop" tabindex="0" role="button" aria-label="Add banner photo" style="aspect-ratio:16/10"><span>Tap to add a wide photo</span></div><input type="file" id="bfile" accept="image/*" hidden></div>
+          <div class="fields">
+            <div><label for="bScript">Small line (optional)</label><input id="bScript" maxlength="40" placeholder="e.g. Festive edit"></div>
+            <div><label for="bTitle">Headline</label><input id="bTitle" maxlength="60" required placeholder="e.g. Silks that light up every festival"></div>
+            <div class="w"><label for="bText">Text (optional)</label><input id="bText" maxlength="140"></div>
+            <div><label for="bButton">Button text</label><input id="bButton" maxlength="30" value="Shop now"></div>
+            <div><label for="bLink">Button goes to</label><select id="bLink"></select></div>
+          </div>
+          <div class="row-actions" style="grid-column:1/-1"><button class="btn solid" type="submit" id="bSave">Add banner</button></div>
+        </form>
+      </div>
+      <div class="panel"><h2>Your banners</h2><div class="list" id="blist"></div></div>
+    </section>
+
     <section id="tab-settings" hidden>
       <form class="panel fields f" id="setf">
-        <div class="w"><h2>Store details and WhatsApp</h2><p class="help">These show on the website. Every WhatsApp button sends customers to the number below.</p></div>
+        <div class="w"><h2>Store details, WhatsApp and offers</h2><p class="help">These show on the website. Every WhatsApp button sends customers to the number below.</p></div>
         <div><label for="tWa">WhatsApp number</label><input id="tWa" inputmode="tel" placeholder="91 98xxxxxxxx"><small>With country code, digits only. For India start with 91.</small></div>
         <div><label for="tPhone">Phone to display</label><input id="tPhone" inputmode="tel"></div>
         <div class="w"><label for="tAddr">Store address</label><input id="tAddr"></div>
@@ -117,6 +139,13 @@ label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
         <div><label for="tEmail">Email</label><input id="tEmail" type="email"></div>
         <div><label for="tInsta">Instagram link</label><input id="tInsta" type="url" placeholder="https://instagram.com/…"></div>
         <div class="w"><label for="tAnn">Announcement strip</label><input id="tAnn" maxlength="140"><small>Leave empty to hide it.</small></div>
+        <div class="w" style="border-top:1px solid var(--line);padding-top:18px"><h2 style="font-size:30px">Offers popup</h2><p class="help">A small window asks new visitors for their WhatsApp number to receive offers. It shows once, and again after 3 days if they close it.</p></div>
+        <div class="w checks"><label><input type="checkbox" id="oOn">Show the offers popup</label></div>
+        <div><label for="oTitle">Popup headline</label><input id="oTitle" maxlength="60"></div>
+        <div><label for="oDelay">Show after (seconds)</label><input id="oDelay" type="number" min="1" max="60"></div>
+        <div class="w"><label for="oText">Popup text</label><input id="oText" maxlength="160"><small>Only promise offers you will really send, e.g. "Get 10% off your first saree" once you have decided on it.</small></div>
+        <div class="w"><label for="oSheet">Google Sheet link for sign-ups (optional)</label><input id="oSheet" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+          <small>Leave empty and each sign-up opens WhatsApp with the customer's number, ready to send to you, so it arrives in your chats. Add a Google Sheet link and numbers are saved to your sheet instead. The README explains the 5-minute setup.</small></div>
         <div class="w row-actions"><button class="btn solid" type="submit">Save details</button></div>
       </form>
     </section>

@@ -25,51 +25,49 @@ window.SSV = (() => {
     return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
   }
 
-  /* A woven-saree drawing in the saree's own colours, used until a photo is uploaded */
-  function sareeArt(s, idx = 0) {
+  /* An illustrated woman wearing the saree, in its own colours; used until photos are uploaded */
+  const SKINS = ['#b9794f', '#d39a6f', '#a86a44', '#c88a5c'];
+  let uid = 0;
+  function lady(s = {}, o = {}) {
     const [body, border, pallu] = (s.colours || []).concat(['#e8731c', '#1f5a2c', '#c9a23e']).slice(0, 3).map(safeColour);
-    const f = (s.fabric || '').toLowerCase();
-    const id = 'g' + String(s.id || idx).replace(/\W/g, '');
-    const sheer = /organza|chanderi|georgette|chiffon/.test(f);
-    const ikat = /ikat|pochampally/.test(f);
-    const temple = /kanjivaram|gadwal|cotton|narayanpet/.test(f);
-    const pleats = Array.from({ length: 7 }, (_, i) => {
-      const x = 46 + i * 30, sp = (i - 3) * 6;
-      return `<path d="M${x} 150 L${x + 30} 150 L${x + 30 + sp + 4} 372 L${x + sp} 372Z" fill="url(#${id}p${i % 2})"/>`;
-    }).join('');
-    const motif = ikat
-      ? `<pattern id="${id}m" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M11 2 L20 11 L11 20 L2 11Z" fill="none" stroke="${pallu}" stroke-width="2.2" opacity=".7"/></pattern>`
-      : `<pattern id="${id}m" width="${sheer ? 26 : 20}" height="${sheer ? 26 : 22}" patternUnits="userSpaceOnUse"><circle cx="10" cy="11" r="${sheer ? 3.2 : 2.4}" fill="#e9c46a" opacity=".85"/></pattern>`;
-    const borderMotif = temple
-      ? `<pattern id="${id}b" width="16" height="14" patternUnits="userSpaceOnUse"><path d="M0 14 L8 3 L16 14Z" fill="#e9c46a"/></pattern>`
-      : `<pattern id="${id}b" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3" fill="none" stroke="#e9c46a" stroke-width="1.6"/></pattern>`;
-    return `<svg viewBox="0 0 300 400" role="img" aria-label="${esc(s.name)} illustration" preserveAspectRatio="xMidYMid slice">
-<defs>
-<linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6ea"/><stop offset="1" stop-color="#f3e3c7"/></linearGradient>
-<linearGradient id="${id}p0" x1="0" x2="1"><stop offset="0" stop-color="${body}"/><stop offset=".55" stop-color="${body}" stop-opacity=".82"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
-<linearGradient id="${id}p1" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".4" stop-color="${body}"/><stop offset="1" stop-color="${body}"/></linearGradient>
-<linearGradient id="${id}pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pallu}"/><stop offset="1" stop-color="${pallu}" stop-opacity=".8"/></linearGradient>
-${motif}${borderMotif}
-</defs>
-<rect width="300" height="400" fill="url(#${id}bg)"/>
-<ellipse cx="150" cy="380" rx="128" ry="12" fill="#5b3a12" opacity=".14"/>
-<g ${sheer ? 'opacity=".9"' : ''}>${pleats}</g>
-<rect x="40" y="150" width="226" height="222" fill="url(#${id}m)" opacity=".9"/>
-<path d="M28 334 L272 334 L278 372 L22 372Z" fill="${border}"/>
-<path d="M28 334 L272 334 L278 372 L22 372Z" fill="url(#${id}b)" opacity=".95"/>
-<path d="M24 340 L276 340" stroke="#e9c46a" stroke-width="2"/><path d="M22 366 L278 366" stroke="#e9c46a" stroke-width="2"/>
-<path d="M30 28 L118 28 L282 206 L282 286 Z" fill="url(#${id}pl)"/>
-<path d="M30 28 L118 28 L282 206 L282 286 Z" fill="url(#${id}m)" opacity=".7"/>
-<path d="M30 28 L282 286" stroke="${border}" stroke-width="9"/><path d="M30 28 L282 286" stroke="#e9c46a" stroke-width="2" stroke-dasharray="6 5"/>
-<path d="M118 28 L282 206" stroke="#e9c46a" stroke-width="3"/>
-<path d="M30 28 L118 28" stroke="#5b3a12" stroke-opacity=".25" stroke-width="2"/>
+    const blouse = o.blouse || border, skin = o.skin || SKINS[(o.n || 0) % SKINS.length], hair = '#1d120c', gold = '#e9c46a';
+    const f = (s.fabric || '').toLowerCase(), id = 'w' + (++uid);
+    const ikat = /ikat|pochampally/.test(f), sheer = /organza|chanderi|georgette|chiffon/.test(f);
+    const pat = ikat ? `<path d="M7 1 L13 7 L7 13 L1 7Z" fill="none" stroke="${gold}" stroke-width="1.3"/>` : `<circle cx="7" cy="7" r="${sheer ? 1.2 : 1.6}" fill="${gold}"/>`;
+    const bg = o.bg === false ? '' : `<rect x="-200" y="-40" width="620" height="600" fill="${o.bg || '#f6ead7'}"/>`;
+    return `<svg viewBox="${o.vb || '0 0 220 520'}" preserveAspectRatio="${o.fit === 'slice' ? 'xMidYMin slice' : 'xMidYMax meet'}" role="img" aria-label="${esc(o.label || s.name || 'Woman wearing a saree')}"${o.flip ? ' style="transform:scaleX(-1)"' : ''}>
+<defs><linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="${body}"/><stop offset=".6" stop-color="${body}"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+<pattern id="${id}b" width="14" height="14" patternUnits="userSpaceOnUse">${pat}</pattern>
+<pattern id="${id}t" width="12" height="10" patternUnits="userSpaceOnUse"><path d="M0 10 L6 2 L12 10Z" fill="${gold}"/></pattern></defs>
+${bg}<ellipse cx="110" cy="506" rx="70" ry="9" fill="#000" opacity=".14"/>
+<path d="M84 104 C70 150 66 230 70 320 L96 320 C92 240 96 160 104 110Z" fill="${pallu}" opacity=".9"/>
+<path d="M80 196 L140 196 C150 290 158 400 166 498 L56 498 C62 400 70 290 80 196Z" fill="url(#${id}s)"${sheer ? ' opacity=".92"' : ''}/>
+<path d="M80 196 L140 196 C150 290 158 400 166 498 L56 498 C62 400 70 290 80 196Z" fill="url(#${id}b)" opacity=".6"/>
+<g stroke="#000" stroke-opacity=".16" stroke-width="2" fill="none"><path d="M112 250 L108 498"/><path d="M120 250 L120 498"/><path d="M128 250 L132 498"/><path d="M136 250 L144 498"/></g>
+<path d="M104 250 L146 250 L156 498 L100 498Z" fill="#fff" opacity=".08"/>
+<path d="M57 470 L165 470 L166 498 L56 498Z" fill="${border}"/><path d="M57 475 L165 475 L166 493 L56 493Z" fill="url(#${id}t)"/>
+<path d="M78 112 C66 140 62 180 66 222 C68 232 76 232 78 222 C78 190 82 150 90 126Z" fill="${skin}"/>
+<path d="M80 104 C92 96 128 96 140 104 L144 150 C130 158 92 158 78 150Z" fill="${blouse}"/>
+<path d="M82 150 C96 156 126 156 142 150 L140 198 L80 198Z" fill="${skin}"/>
+<path d="M140 110 C152 130 156 160 150 186 C146 196 132 200 120 198 L120 188 C132 186 140 180 140 168 C140 150 134 132 132 118Z" fill="${skin}"/>
+<path d="M84 100 C100 98 108 104 112 110 L150 210 C140 214 126 214 118 208 L86 140 C80 128 78 112 84 100Z" fill="${pallu}"/>
+<path d="M84 100 C100 98 108 104 112 110 L150 210 C140 214 126 214 118 208 L86 140 C80 128 78 112 84 100Z" fill="url(#${id}b)" opacity=".5"/>
+<path d="M112 110 L150 210" stroke="${border}" stroke-width="7"/><path d="M112 110 L150 210" stroke="${gold}" stroke-width="2" stroke-dasharray="4 3"/>
+<path d="M80 196 C100 202 124 202 142 196 L142 204 C124 210 100 210 80 204Z" fill="${border}"/>
+<rect x="64" y="210" width="15" height="4" rx="2" fill="${gold}"/><rect x="64" y="216" width="15" height="3" rx="1.5" fill="${gold}"/>
+<path d="M102 76 L118 76 L120 100 L100 100Z" fill="${skin}"/><path d="M98 98 Q110 112 122 98" stroke="${gold}" stroke-width="3" fill="none"/>
+<ellipse cx="110" cy="58" rx="18" ry="22" fill="${skin}"/>
+<path d="M91 58 C88 34 102 28 112 30 C126 30 132 44 129 58 C126 46 118 40 108 42 C100 44 94 50 91 58Z" fill="${hair}"/>
+<circle cx="128" cy="44" r="12" fill="${hair}"/><g fill="#f6f1e6"><circle cx="133" cy="36" r="2.4"/><circle cx="137" cy="41" r="2.4"/><circle cx="138" cy="47" r="2.4"/><circle cx="136" cy="53" r="2.4"/></g>
+<circle cx="110" cy="48" r="1.8" fill="#a3122a"/><circle cx="92" cy="66" r="2.4" fill="${gold}"/>
 </svg>`;
   }
 
-  function media(s, idx) {
-    const src = safeImg(s.image);
-    return src ? `<img src="${esc(src)}" alt="${esc(s.name)}" loading="lazy">` : sareeArt(s, idx);
+  function media(s, o = {}) {
+    const src = safeImg(s.image), src2 = safeImg(s.image2);
+    if (!src) return lady(s, o);
+    return `<img src="${esc(src)}" alt="${esc(s.name)}" loading="lazy">` + (src2 && o.hover ? `<img class="alt" src="${esc(src2)}" alt="" loading="lazy">` : '');
   }
 
-  return { DEMO_KEY, esc, inr, load, waLink, waNumber, sareeArt, media, safeImg, FABRICS, OCCASIONS, demoData };
+  return { DEMO_KEY, esc, inr, load, waLink, waNumber, lady, media, safeImg, FABRICS, OCCASIONS, demoData };
 })();

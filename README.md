@@ -29,6 +29,36 @@ The key is kept only in that browser. Never paste it into the code or commit it.
 
 Use **Try it in demo mode** to practise. Demo changes stay in that browser only.
 
+## Offers popup and where the numbers go
+
+New visitors see a small popup asking for their WhatsApp number to get offers. It appears once, and again after 3 days if they close it. You can switch it off or change its wording in **admin → Store details, WhatsApp and offers**.
+
+GitHub Pages cannot store form entries, so there are two options:
+
+- **Default (no setup):** when a customer submits, WhatsApp opens on their phone with "Please add me to your offers list" and their number, addressed to your business number. They press send, and the request lands in your WhatsApp chats. Add them to a WhatsApp broadcast list. Customers need your number saved in their contacts to receive broadcasts, so ask them to save it.
+- **Google Sheet (5 minutes):** numbers are saved straight into a sheet you own.
+  1. Create a Google Sheet, then choose **Extensions → Apps Script**.
+  2. Replace the code with:
+     ```js
+     function doPost(e) {
+       const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+       const p = e.parameter;
+       sheet.appendRow([new Date(), p.name || '', p.whatsapp || '', p.source || '', p.page || '']);
+       return ContentService.createTextOutput('ok');
+     }
+     ```
+  3. Choose **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**, then press **Deploy** and allow access.
+  4. Copy the web app link (it ends in `/exec`) and paste it into **admin → Google Sheet link for sign-ups**.
+
+Only send offers to people who asked for them, and remove anyone who replies STOP.
+
+## Home page banners and worn photos
+
+- **admin → Home page banners:** upload wide photos of women wearing your sarees, with a headline and a button. They replace the illustrated slides at the top of the home page.
+- **admin → Sarees:** each saree takes a main photo and an optional "worn" photo. The worn photo shows when shoppers hover over the saree, and in its detail view.
+
+Until you upload photos, the site shows illustrated women wearing each saree's colours.
+
 ## First things to fill in (admin → Store details and WhatsApp)
 
 - WhatsApp number (with country code, e.g. 91 and the 10 digits). Every "Enquire on WhatsApp" button uses it.
