@@ -216,7 +216,6 @@ async function init() {
   catch (e) { $('#grid').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
   // Claim photo copyright only once the boutique's own banners replace the stock photos
   $('#credits').textContent = (D.settings.banners || []).length ? 'All photos © S&S Varnika.' : '';
-  $('#sampleNote').hidden = !D.sarees.some(s => /^(kv-001|bn-002)$/.test(s.id));
   const fabs = [...new Set(FABRICS.concat(D.sarees.map(s => s.fabric).filter(Boolean)))];
   const opts = l => l.map(x => Array.isArray(x) ? `<option value="${esc(x[0])}">${esc(x[1])}</option>` : `<option>${esc(x)}</option>`).join('');
   ['#fOcc', '#fdOcc'].forEach(i => $(i).insertAdjacentHTML('beforeend', opts(OCCASIONS)));
