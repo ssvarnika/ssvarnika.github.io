@@ -57,7 +57,7 @@ Only send offers to people who asked for them, and remove anyone who replies STO
 - **admin → Home page banners:** upload wide photos of women wearing your sarees, with a headline and a button. They replace the illustrated slides at the top of the home page.
 - **admin → Sarees:** each saree takes a main photo and an optional "worn" photo. The worn photo shows when shoppers hover over the saree, and in its detail view.
 
-Until you upload photos, the site shows illustrated women wearing each saree's colours.
+Until you upload your own banners, the home page slides, occasion tiles and offers popup use free photos of women in sarees from Unsplash (Unsplash License: free for commercial use, credit appreciated; credits are in the footer). They load from Unsplash, and illustrated women show if a photo cannot load. Your own photos of your sarees will always sell better than stock photos, so replace them as soon as you can.
 
 ## First things to fill in (admin → Store details and WhatsApp)
 

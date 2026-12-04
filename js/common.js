@@ -4,7 +4,7 @@ window.SSV = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
   const safeColour = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#e8731c';
-  const safeImg = u => (/^(images\/[\w\-./]+|data:image\/(jpeg|png|webp);base64,[\w+/=]+|https:\/\/[\w\-.]+\/[\w\-./%]+)$/.test(u || '') ? u : '');
+  const safeImg = u => (/^(images\/[\w\-./]+|data:image\/(jpeg|png|webp);base64,[\w+/=]+|https:\/\/[\w\-.]+\/[\w\-./%]+(\?[\w\-.=&%]*)?)$/.test(u || '') ? u : '');
 
   const FABRICS = ['Kanjivaram silk', 'Banarasi silk', 'Pochampally ikat', 'Gadwal', 'Uppada silk', 'Organza', 'Chanderi', 'Cotton & linen', 'Georgette & chiffon', 'Tussar silk'];
   const OCCASIONS = ['Bridal & wedding', 'Festive', 'Party & reception', 'Everyday elegance'];
@@ -69,5 +69,19 @@ ${bg}<ellipse cx="110" cy="506" rx="70" ry="9" fill="#000" opacity=".14"/>
     return `<img src="${esc(src)}" alt="${esc(s.name)}" loading="lazy">` + (src2 && o.hover ? `<img class="alt" src="${esc(src2)}" alt="" loading="lazy">` : '');
   }
 
-  return { DEMO_KEY, esc, inr, load, waLink, waNumber, lady, media, safeImg, FABRICS, OCCASIONS, demoData };
+  /* Free stock photos (Unsplash License), loaded from Unsplash; illustrations show underneath if they fail */
+  const U = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+  const STOCK = {
+    bridal: { id: '1617627143750-d86bc21e42bb', by: 'Sabesh Photography', url: 'https://unsplash.com/photos/Xqa_NWl4xEY' },
+    festive: { id: '1769275061202-cf3ef67d7279', by: 'Dhruv Vishwakarma', url: 'https://unsplash.com/photos/wgEWSRQuoEE' },
+    visit: { id: '1610030469983-98e550d6193c', by: 'Bulbul Ahmed', url: 'https://unsplash.com/photos/xTrp1WOq2Do' },
+    'Bridal & wedding': { id: '1641699862936-be9f49b1c38d', by: 'Bella Pon Fruitsia', url: 'https://unsplash.com/photos/wcgCFUi_Zws' },
+    'Festive': { id: '1679006831648-7c9ea12e5807', by: 'Sabesh Photography', url: 'https://unsplash.com/photos/njVir8eVq1M' },
+    'Party & reception': { id: '1727430228383-aa1fb59db8bf', by: 'shades by 43', url: 'https://unsplash.com/photos/Rm9DL9DmGi4' },
+    'Everyday elegance': { id: '1769275061721-bb6439d24ebc', by: 'Dhruv Vishwakarma', url: 'https://unsplash.com/photos/ZIScMboV_YY' }
+  };
+  const stock = (k, w) => STOCK[k] ? `<img class="stock" src="${U(STOCK[k].id, w)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+  document.addEventListener('error', e => { if (e.target.classList?.contains('stock')) e.target.remove(); }, true);
+
+  return { STOCK, stock, DEMO_KEY, esc, inr, load, waLink, waNumber, lady, media, safeImg, FABRICS, OCCASIONS, demoData };
 })();

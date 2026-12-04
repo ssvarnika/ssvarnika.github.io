@@ -1,10 +1,18 @@
 {
-const { esc, inr, load, waLink, waNumber, media, lady, safeImg, FABRICS, OCCASIONS } = SSV;
+const { esc, inr, load, waLink, waNumber, media, lady, safeImg, stock, STOCK, FABRICS, OCCASIONS } = SSV;
 const $ = s => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let D = { settings: {}, sarees: [] };
 
 const PRICES = [['0-5000', 'Under ₹5,000'], ['5000-15000', '₹5,000 to ₹15,000'], ['15000-30000', '₹15,000 to ₹30,000'], ['30000-99999999', 'Above ₹30,000']];
+const WCOL = { 'Kanjivaram silk': ['#7a1526', '#1f5a2c', 't'], 'Banarasi silk': ['#8e1b2c', '#d7a83d', 'j'], 'Pochampally ikat': ['#13597a', '#c8292f', 'i'], 'Gadwal': ['#f4d58d', '#a3122a', 't'],
+  'Uppada silk': ['#f5ecd7', '#c39a3a', 'j'], 'Organza': ['#f3c6c3', '#7c9a6d', 'd'], 'Chanderi': ['#bfe0c9', '#b98a2e', 'd'], 'Cotton & linen': ['#d9a21b', '#5a2a6b', 't'] };
+function swatch(n, k) {
+  const [b, a, m] = WCOL[n] || ['#d9661a', '#1f5a2c', 'd'], id = 'sw' + k;
+  const mot = m === 'i' ? `<path d="M9 1 L17 9 L9 17 L1 9Z" fill="none" stroke="${a}" stroke-width="2"/>` : m === 'j' ? `<path d="M9 2 C14 6 14 12 9 16 C4 12 4 6 9 2Z" fill="${a}" opacity=".85"/>` : `<circle cx="9" cy="9" r="2.2" fill="${a}"/>`;
+  return `<svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="${id}" width="18" height="18" patternUnits="userSpaceOnUse">${mot}</pattern><pattern id="${id}t" width="14" height="12" patternUnits="userSpaceOnUse"><path d="M0 12 L7 2 L14 12Z" fill="#e9c46a"/></pattern></defs>
+<rect width="300" height="120" fill="${b}"/><rect width="300" height="84" fill="url(#${id})"/><rect y="84" width="300" height="36" fill="${a}"/><rect y="92" width="300" height="20" fill="url(#${id}t)"/><path d="M0 88H300M0 116H300" stroke="#e9c46a" stroke-width="2"/></svg>`;
+}
 const WEAVES = [
   ['Kanjivaram silk', 'Kanchipuram, Tamil Nadu', 'Heavy mulberry silk with real zari, temple borders and a pallu woven separately and interlocked by hand. The first choice for a South Indian wedding.'],
   ['Banarasi silk', 'Varanasi, Uttar Pradesh', 'Fine silk woven with gold and silver zari brocade: jaal, buttas and floral bels. Regal for receptions and North Indian ceremonies.'],
@@ -37,18 +45,18 @@ function slides() {
   const banners = (D.settings.banners || []).filter(b => safeImg(b.image));
   const open = new Date() < new Date(2026, 11, 6);
   const def = [
-    { bg: '#7a1526', script: 'Flaunt With Confidence', title: 'Draped for your most beautiful day', text: 'Kanjivarams and Banarasis for the muhurtham, the reception and every ritual in between.', button: 'Shop bridal sarees', link: 'occasion:Bridal & wedding', list: forOcc('Bridal & wedding') },
-    { bg: '#1f5a2c', script: 'Festive edit', title: 'Silks that light up every festival', text: 'Pochampally, Gadwal and Banarasi weaves for Diwali, Sankranti and Bathukamma.', button: 'Shop festive sarees', link: 'occasion:Festive', list: forOcc('Festive') },
-    { bg: '#d9661a', script: open ? 'Grand inauguration' : 'Visit us', title: open ? 'Our doors open on 5 December' : 'Come drape it in our boutique', text: open ? 'Join Shanti and Suma from 3:00 PM on Saturday, 5 December 2026, at SMR Vinay Fountainhead, Hyderabad.' : 'See every weave in hand, try the drape and take your time with family.', button: 'Plan your visit', link: '#visit', list: D.sarees.filter(s => s.featured) }
+    { bg: '#7a1526', script: 'Flaunt With Confidence', title: 'Draped for your most beautiful day', text: 'Kanjivarams and Banarasis for the muhurtham, the reception and every ritual in between.', button: 'Shop bridal sarees', link: 'occasion:Bridal & wedding', photo: 'bridal', list: forOcc('Bridal & wedding') },
+    { bg: '#1f5a2c', script: 'Festive edit', title: 'Silks that light up every festival', text: 'Pochampally, Gadwal and Banarasi weaves for Diwali, Sankranti and Bathukamma.', button: 'Shop festive sarees', link: 'occasion:Festive', photo: 'festive', list: forOcc('Festive') },
+    { bg: '#d9661a', script: open ? 'Grand inauguration' : 'Visit us', title: open ? 'Our doors open on 5 December' : 'Come drape it in our boutique', text: open ? 'Join Shanti and Suma from 3:00 PM on Saturday, 5 December 2026, at SMR Vinay Fountainhead, Hyderabad.' : 'See every weave in hand, try the drape and take your time with family.', button: 'Plan your visit', link: '#visit', photo: 'visit', list: D.sarees.filter(s => s.featured) }
   ];
-  const items = banners.length ? banners.map(b => ({ ...b, photo: true })) : def;
+  const items = banners.length ? banners.map(b => ({ ...b, own: true })) : def;
   $('#track').innerHTML = items.map((b, i) => {
     const H = i === 0 ? 'h1' : 'h2';
     const tx = `<div class="tx">${b.script ? `<span class="script">${esc(b.script)}</span>` : ''}<${H}>${esc(b.title || '')}</${H}>${b.text ? `<p>${esc(b.text)}</p>` : ''}
       <div class="actions">${b.button ? `<a class="btn light" href="#shop" data-link="${esc(b.link || '#shop')}">${esc(b.button)}</a>` : ''}${waA('Namaste! I\'d like help choosing a saree.', 'wa', 'Ask us on WhatsApp')}</div></div>`;
-    return b.photo
+    return b.own
       ? `<div class="slide photo" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}"><img src="${esc(safeImg(b.image))}" alt="${esc(b.title || 'S&S Varnika saree')}" ${i ? 'loading="lazy"' : ''}>${tx}</div>`
-      : `<div class="slide" style="background:${b.bg}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}">${tx}<div class="art"><div class="arch"></div><div class="figs">${figs(b.list)}</div></div></div>`;
+      : `<div class="slide" style="background:${b.bg}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${items.length}">${tx}<div class="art"><div class="arch"></div><div class="figs">${figs(b.list)}</div><div class="parch">${stock(b.photo, 1100)}</div></div></div>`;
   }).join('');
   $('#dots').innerHTML = items.map((_, i) => `<button aria-label="Show slide ${i + 1}" data-i="${i}"></button>`).join('');
   const track = $('#track'), n = items.length;
@@ -76,14 +84,17 @@ function occasions() {
   $('#occ').innerHTML = OCCASIONS.map((o, i) => {
     const list = forOcc(o), withPhoto = D.sarees.find(x => x.occasion === o && (x.image2 || x.image));
     const pic = withPhoto ? `<img src="${esc(safeImg(withPhoto.image2) || safeImg(withPhoto.image))}" alt="">`
-      : lady(list[0] || D.sarees.find(x => x.occasion === o) || {}, { n: i, bg: OCC[o]?.[1] || '#7a1526', vb: '-12 10 244 350', fit: 'slice', label: o });
+      : lady(list[0] || D.sarees.find(x => x.occasion === o) || {}, { n: i, bg: OCC[o]?.[1] || '#7a1526', vb: '-12 10 244 350', fit: 'slice', label: o }) + stock(o, 700);
     return `<button data-occ="${esc(o)}"><div class="tile frame">${pic}</div><div class="lab"><b>${esc(o)}</b><small>${esc(OCC[o]?.[0] || '')}${list.length ? ' · ' + list.length + ' sarees' : ''}</small></div></button>`;
   }).join('');
   $('#occ').onclick = e => { const b = e.target.closest('[data-occ]'); if (b) follow('occasion:' + b.dataset.occ); };
 }
 
 function weaves() {
-  $('#wv').innerHTML = WEAVES.map(([n, from, d]) => `<article><h3>${esc(n)}</h3><div class="from">${esc(from)}</div><p>${esc(d)}</p><button class="btn" data-fab="${esc(n)}">See ${esc(n.split(' ')[0])} sarees</button></article>`).join('');
+  $('#wv').innerHTML = WEAVES.map(([n, from, d], k) => `<article><div class="sw">${swatch(n, k)}</div><div class="wb"><h3>${esc(n)}</h3><div class="from">${esc(from)}</div><p>${esc(d)}</p><button class="btn ghost" data-fab="${esc(n)}">See ${esc(n.split(' ')[0])} sarees →</button></div></article>`).join('');
+  const w = $('#wv'), bar = $('#wvBar');
+  const prog = () => { const max = w.scrollWidth - w.clientWidth; bar.style.width = (max > 0 ? Math.max(12, (w.clientWidth / w.scrollWidth) * 100) : 100) + '%'; bar.style.marginLeft = (max > 0 ? (w.scrollLeft / w.scrollWidth) * 100 : 0) + '%'; $('#wvPrev').disabled = w.scrollLeft < 4; $('#wvNext').disabled = w.scrollLeft > max - 4; };
+  w.addEventListener('scroll', () => requestAnimationFrame(prog), { passive: true }); addEventListener('resize', prog); prog();
   $('#wv').onclick = e => { const b = e.target.closest('[data-fab]'); if (b) follow('fabric:' + b.dataset.fab); };
   const step = d => { const w = $('#wv'); w.scrollBy({ left: d * ((w.firstElementChild?.offsetWidth || 300) + 16), behavior: reduce ? 'auto' : 'smooth' }); };
   $('#wvPrev').onclick = () => step(-1); $('#wvNext').onclick = () => step(1);
@@ -173,7 +184,7 @@ function offers() {
   if (o.title) $('#offTitle').textContent = o.title;
   if (o.text) $('#offText').textContent = o.text;
   const pick = D.sarees.find(s => s.featured && s.status !== 'sold') || D.sarees[0] || {};
-  $('#offArt').insertAdjacentHTML('afterbegin', safeImg(o.image) ? `<img src="${esc(safeImg(o.image))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top">` : lady(pick, { n: 2, bg: '#d9661a', vb: '-20 -20 260 560', fit: 'slice' }));
+  $('#offArt').insertAdjacentHTML('afterbegin', safeImg(o.image) ? `<img src="${esc(safeImg(o.image))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top">` : lady(pick, { n: 2, bg: '#d9661a', vb: '-20 -20 260 560', fit: 'slice' }) + stock('bridal', 700));
   const open = () => { $('#of').hidden = false; $('#ofDone').hidden = true; $('#ofErr').textContent = ''; show(dlg); };
   $('#joinBtn').onclick = open;
   dlg.addEventListener('close', () => { const st = store.get(OFF_KEY); if (!st || st.s !== 'joined') store.set(OFF_KEY, { s: 'later', t: Date.now() }); });
@@ -203,6 +214,8 @@ async function init() {
   let demo = false;
   try { const r = await load(); D = { settings: r.data.settings || {}, sarees: Array.isArray(r.data.sarees) ? r.data.sarees : [] }; demo = r.demo; }
   catch (e) { $('#grid').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+  $('#credits').innerHTML = 'Model photos from Unsplash by ' + [...new Map(Object.values(STOCK).map(p => [p.by, p])).values()].map(p => `<a href="${p.url}" target="_blank" rel="noopener" style="display:inline;padding:0">${esc(p.by)}</a>`).join(', ') + '. Replace them with your own in the admin page.';
+  $('#credits').hidden = !!(D.settings.banners || []).length;
   $('#sampleNote').hidden = !D.sarees.some(s => /^(kv-001|bn-002)$/.test(s.id));
   const fabs = [...new Set(FABRICS.concat(D.sarees.map(s => s.fabric).filter(Boolean)))];
   const opts = l => l.map(x => Array.isArray(x) ? `<option value="${esc(x[0])}">${esc(x[1])}</option>` : `<option>${esc(x)}</option>`).join('');

@@ -86,9 +86,11 @@
 
 <section class="band weaves" id="weaves">
   <div class="wrap">
-    <div class="head"><div><span class="kicker">The weave guide</span><h2>Know your silks and handlooms</h2></div>
-      <div class="wv-nav"><button class="btn" id="wvPrev" aria-label="Previous weaves">‹</button><button class="btn" id="wvNext" aria-label="Next weaves">›</button></div></div>
-    <div class="wv" id="wv" tabindex="0" aria-label="Weaves"></div>
+    <div class="head"><div><span class="kicker">The weave guide</span><h2>Know your silks and handlooms</h2>
+      <p class="lede" style="margin:0">Every region weaves its own story. Here is how to tell them apart.</p></div>
+      <div class="wv-nav"><button class="btn ghost" id="wvPrev" aria-label="Previous weaves">←</button><button class="btn ghost" id="wvNext" aria-label="Next weaves">→</button></div></div>
+    <div class="wv" id="wv" tabindex="0" aria-label="Weaves, scroll sideways"></div>
+    <div class="wv-track" aria-hidden="true"><i id="wvBar"></i></div>
   </div>
 </section>
 
@@ -178,7 +180,7 @@
     <div><h4>Shop</h4><a href="#occasions">By occasion</a><a href="#weaves">By weave</a><a href="#shop">New arrivals</a><a href="#how">How to buy</a></div>
     <div><h4>Contact</h4><div id="fContact"></div></div>
     <div><h4>Offers on WhatsApp</h4><p>New arrivals and festive offers, straight to your phone.</p><button class="btn wa" id="joinBtn" type="button"><svg class="wa-ico"><use href="#wa"/></svg>Get offers</button></div>
-    <small>© <span id="yr"></span> S&amp;S Varnika, Hyderabad.</small>
+    <small>© <span id="yr"></span> S&amp;S Varnika, Hyderabad. <span id="credits"></span></small>
   </div>
 </footer>
 
