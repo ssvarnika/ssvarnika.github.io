@@ -82,8 +82,8 @@ function follow(link) {
 
 function occasions() {
   $('#occ').innerHTML = OCCASIONS.map((o, i) => {
-    const list = forOcc(o), withPhoto = D.sarees.find(x => x.occasion === o && (x.image2 || x.image));
-    const pic = withPhoto ? `<img src="${esc(safeImg(withPhoto.image2) || safeImg(withPhoto.image))}" alt="">`
+    const list = forOcc(o), own = u => u && !/^https:\/\/images\.unsplash\.com\//.test(u), withPhoto = D.sarees.find(x => x.occasion === o && (own(x.image2) || own(x.image)));
+    const pic = withPhoto ? `<img src="${esc(safeImg(own(withPhoto.image2) ? withPhoto.image2 : withPhoto.image))}" alt="">`
       : lady(list[0] || D.sarees.find(x => x.occasion === o) || {}, { n: i, bg: OCC[o]?.[1] || '#7a1526', vb: '-12 10 244 350', fit: 'slice', label: o }) + stock(o, 700);
     return `<button data-occ="${esc(o)}"><div class="tile frame">${pic}</div><div class="lab"><b>${esc(o)}</b><small>${esc(OCC[o]?.[0] || '')}${list.length ? ' · ' + list.length + ' sarees' : ''}</small></div></button>`;
   }).join('');

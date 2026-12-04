@@ -66,6 +66,7 @@ ${bg}<ellipse cx="110" cy="506" rx="70" ry="9" fill="#000" opacity=".14"/>
   function media(s, o = {}) {
     const src = safeImg(s.image), src2 = safeImg(s.image2);
     if (!src) return lady(s, o);
+    if (/^https:\/\/images\.unsplash\.com\//.test(src)) return lady(s, o) + `<img class="stock" src="${esc(src)}" alt="${esc(s.name)}" loading="lazy" referrerpolicy="no-referrer">`;
     return `<img src="${esc(src)}" alt="${esc(s.name)}" loading="lazy">` + (src2 && o.hover ? `<img class="alt" src="${esc(src2)}" alt="" loading="lazy">` : '');
   }
 
