@@ -215,6 +215,12 @@ function offers() {
   $('#offArt').insertAdjacentHTML('afterbegin', safeImg(o.image) ? `<img src="${esc(safeImg(o.image))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top">` : lady(pick, { n: 2, bg: '#d9661a', vb: '-20 -20 260 560', fit: 'slice' }) + stock('bridal', 700));
   const open = () => { $('#of').hidden = false; $('#ofDone').hidden = true; $('#ofErr').textContent = ''; show(dlg); };
   $('#joinBtn').onclick = open;
+  // Clear the error as soon as the number is corrected, and keep only digits (a pasted +91 or leading 0 is dropped)
+  $('#ofPhone').addEventListener('input', e => {
+    const d = e.target.value.replace(/\D/g, ''), n = d.length > 10 ? d.replace(/^(91|0)/, '') : d;
+    if (n !== e.target.value.replace(/\s/g, '')) e.target.value = n.slice(0, 10);
+    $('#ofErr').textContent = '';
+  });
   dlg.addEventListener('close', () => { const st = store.get(OFF_KEY); if (!st || st.s !== 'joined') store.set(OFF_KEY, { s: 'later', t: Date.now() }); });
   $('#of').onsubmit = async e => {
     e.preventDefault();
@@ -229,7 +235,7 @@ function offers() {
       window.open(waLink(D.settings, `Namaste S&S Varnika! Please add me to your WhatsApp offers list.\nName: ${name || '-'}\nNumber: ${full}`), '_blank', 'noopener');
       $('#ofDoneText').textContent = 'WhatsApp is opening with your request. Just press send, and we will add you to our offers list.';
     }
-    store.set(OFF_KEY, { s: 'joined', t: Date.now() });
+    $('#ofErr').textContent = ''; store.set(OFF_KEY, { s: 'joined', t: Date.now() });
     $('#of').hidden = true; $('#ofDone').hidden = false;
   };
   const st = store.get(OFF_KEY), wait = 3 * 864e5;

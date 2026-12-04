@@ -74,7 +74,7 @@ window.SSVCART = (() => {
         <button class="btn solid" type="submit" style="width:100%">Proceed to payment</button></div></form>`;
       const toggle = () => body.querySelectorAll('.ship').forEach(el => { const on = body.querySelector('[name=mode]:checked').value === 'ship'; el.hidden = !on; el.querySelector('input').required = on && !/Addr2/.test(el.querySelector('input').id); });
       body.querySelectorAll('[name=mode]').forEach(r => r.onchange = toggle); toggle();
-      $('#cf2').onsubmit = onDetails;
+      $('#cf2').onsubmit = onDetails; $('#cf2').addEventListener('input', () => { $('#cErr').textContent = ''; });
     } else if (step === 'pay') {
       const o = lastOrder;
       body.innerHTML = head('Payment', 'details') + `<div class="c-pay">
@@ -137,6 +137,7 @@ window.SSVCART = (() => {
         <div class="w errline" id="rErr" aria-live="polite"></div>
         <div class="w"><button class="btn wa" type="submit" style="width:100%"><svg class="wa-ico"><use href="#wa"/></svg>Reserve on WhatsApp</button></div>
       </form>`;
+    $('#rf').addEventListener('input', () => { $('#rErr').textContent = ''; });
     $('#rf').onsubmit = e => {
       e.preventDefault();
       const phone = $('#rPhone').value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
